@@ -193,7 +193,7 @@ body.lessons .fp{display:none!important}
 
 <script>
 (function(){'use strict';
-const VERSION='v2.4';document.getElementById('ver').textContent=VERSION;
+const VERSION='v2.4.1';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];
@@ -452,7 +452,7 @@ function draw(){
  }
  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.a-=.03;cx.globalAlpha=Math.max(0,p.a);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,4,0,7);cx.fill()}
  cx.globalAlpha=1;parts=parts.filter(p=>p.a>0);
- for(const f of fx){cx.globalAlpha=f.a;cx.fillStyle=f.c;cx.font='700 30px Fredoka,sans-serif';cx.textAlign='center';
+ for(const f of fx){cx.globalAlpha=f.a;cx.fillStyle=sheet?(f.c==='#ff8a80'?'#c42d21':f.c==='#888'?'#666666':f.c==='#ffd23f'?'#b8860b':'#1a8a4c'):f.c;cx.font='700 30px Fredoka,sans-serif';cx.textAlign='center';
   if(mode==='learn'){cx.font='700 '+Math.min(30,W/14)+'px Fredoka,sans-serif';cx.fillText(f.t,W/2,H*.2+72-(1-f.a)*16)}else if(sheet){const g=SG();cx.font='700 34px Fredoka,sans-serif';cx.fillText(f.t,W/2,g.top-g.gap*2.2-(1-f.a)*24)}else{const x=Math.min(Math.max((f.l+.5)*lw,80),W-80);cx.fillText(f.t,x,hy-90-(1-f.a)*40)}f.a-=.02}
  cx.globalAlpha=1;fx=fx.filter(f=>f.a>0);
  if(run&&mode==='learn'&&tgt>=0&&sheet)drawSheetLearn();

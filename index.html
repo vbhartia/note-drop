@@ -4,6 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Note Drop</title>
+<meta name="description" content="A free piano game for kids. Catch the falling notes, learn every key, and play songs on a real piano. It listens and checks each note.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Note Drop">
+<meta property="og:url" content="https://vbhartia.github.io/note-drop/">
+<meta property="og:title" content="Note Drop: a piano game for kids">
+<meta property="og:description" content="Catch the falling notes, learn every key, and play songs on a real piano. It listens and checks each note.">
+<meta property="og:image" content="https://vbhartia.github.io/note-drop/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Note Drop: colorful notes with faces falling onto a piano keyboard">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Note Drop: a piano game for kids">
+<meta name="twitter:description" content="Catch the falling notes, learn every key, and play songs on a real piano.">
+<meta name="twitter:image" content="https://vbhartia.github.io/note-drop/og-image.png">
+<meta name="theme-color" content="#e63b2e">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Note Drop">
 <meta name="claude:search" content="A dance-pad style piano game for kids: colorful notes with little faces fall down eight lanes, and the player hits the matching piano key as each one lands. It can listen through the microphone to a real piano to check the right note was played, or the player can tap the on-screen keyboard. Includes easy children's songs, a practice mode that waits for each note, stars and combos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
@@ -121,7 +139,7 @@ canvas{display:block;width:100%;height:100%}
 
 <script>
 (function(){'use strict';
-const VERSION='v1.9';document.getElementById('ver').textContent=VERSION;
+const VERSION='v1.10';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];

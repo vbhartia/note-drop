@@ -74,7 +74,7 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 #c79a00}
 .lp{display:none}body.lessons .lp{display:block}
 .map{position:relative;margin:6px 0 0}
-.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.map>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .mn{position:absolute;width:120px;margin-left:-60px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#fff;font:inherit;cursor:pointer;padding:0}
 .mn i{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:22px;color:#17151c;box-shadow:0 5px 0 #0003;border:3px solid #fff}
 .mn span{font-size:13px;font-weight:600;line-height:1.15;text-align:center}
@@ -191,7 +191,7 @@ body.lessons .fp{display:none!important}
 
 <script>
 (function(){'use strict';
-const VERSION='v2.3';document.getElementById('ver').textContent=VERSION;
+const VERSION='v2.3.1';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];

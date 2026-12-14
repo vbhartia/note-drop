@@ -154,7 +154,7 @@ body.lessons .fp{display:none!important}
 
 <script>
 (function(){'use strict';
-const VERSION='v2.0.1';document.getElementById('ver').textContent=VERSION;
+const VERSION='v2.0.2';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];
@@ -277,14 +277,23 @@ function say(t,c,l){fx.push({t,c,l,a:1})}
 function burst(l){const x=(l+.5)*W/8,y=H-56;for(let i=0;i<16;i++){const a=Math.random()*6.28,s=2+Math.random()*4;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,c:COL[l],a:1})}}
 
 /* pitch detection */
+let stream=null;
+function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
 async function micOn(){
- if(mic){mic=false;$('sens').hidden=true;$('micBtn').setAttribute('aria-pressed','false');$('micTxt').innerHTML='Listen<span class="lg"> to piano</span>';$('hear').hidden=true;return}
- try{
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
-  const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  const a=audio();if(!a)throw 0;an=a.createAnalyser();an.fftSize=2048;a.createMediaStreamSource(s).connect(an);buf=new Float32Array(an.fftSize);
+ if(mic){mic=false;$('sens').hidden=true;$('micBtn').setAttribute('aria-pressed','false');$('micTxt').innerHTML='Listen<span class="lg"> to piano</span>';$('hear').hidden=true;
+  try{stream&&stream.getTracks().forEach(k=>k.stop())}catch(e){}stream=null;setSession('playback');return}
+ if(location.hostname.endsWith('claude.ai')||window.top!==window){toast('The mic can\'t be used inside a Claude link. Open the game from its own web address to use your piano. Tapping the keys works here.');return}
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser can\'t use the microphone. Try Safari or Chrome.');return}
+ setSession('play-and-record'); // iOS: "playback" mode blocks the microphone
+ let s=null,err=null;
+ try{s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){err=e}
+ if(!s&&err&&err.name!=='NotAllowedError'){try{s=await navigator.mediaDevices.getUserMedia({audio:true});err=null}catch(e){err=e}}
+ if(!s){setSession('playback');const ios=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document;
+  toast(err&&err.name==='NotAllowedError'?(ios?'Safari blocked the mic. Tap aA (or the page menu) in the address bar, then Website Settings, then set Microphone to Allow, and tap Listen again. Also check Settings, Apps, Safari, Microphone.':'The mic was blocked. Allow the microphone for this site in your browser settings, then tap Listen again.'):'Could not start the mic ('+(err&&err.name||'unknown')+'). Tap Listen to try again.');return}
+ try{stream=s;const a=audio();if(!a)throw 0;if(a.state!=='running'&&a.resume)await a.resume();
+  an=a.createAnalyser();an.fftSize=2048;a.createMediaStreamSource(s).connect(an);buf=new Float32Array(an.fftSize);
   mic=true;$('sens').hidden=false;$('micBtn').setAttribute('aria-pressed','true');$('micTxt').textContent='Listening';$('hear').hidden=false;
- }catch(e){toast(location.hostname.endsWith('claude.ai')||window.top!==window?'The mic can\'t be used inside a Claude link. Open the game from its own web address to use your piano. Tapping the keys works here.':'The mic was not allowed. Check your browser\'s microphone permission for this site, then try again.')}
+ }catch(e){toast('Could not start listening. Tap Listen to try again.')}
 }
 function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r=Math.sqrt(r/n);if(r<.01)return[-1,r,0];
  const lo=Math.floor(sr/FMAX),hi=Math.min(Math.ceil(sr/FMIN)+2,n>>1),m=n-hi,c=new Float32Array(hi+1);

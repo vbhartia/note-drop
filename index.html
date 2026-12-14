@@ -26,6 +26,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .ver{font-size:14px;font-weight:600;vertical-align:middle;background:var(--red2);border-radius:10px;padding:2px 8px;text-shadow:none;letter-spacing:0}
 .top p{margin:0;flex:1 1 200px;font-size:16px;opacity:.95}
 .bar{max-width:900px;margin:auto;padding:0 16px 10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.songs.off{opacity:.45}
 .songs{display:flex;gap:8px;overflow-x:auto;flex:1 1 100%;padding-bottom:4px;scrollbar-width:none}
 .chip{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:0;background:var(--red2);color:#fff;font-weight:600;cursor:pointer}
 .chip[aria-pressed=true]{background:#fff;color:#1d1a17}
@@ -45,6 +46,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 <div class="bar">
   <div class="songs" id="songs"></div>
   <div class="seg" role="group" aria-label="Mode">
+    <button id="mLearn" aria-pressed="false">Learn keys</button>
     <button id="mWait" aria-pressed="true">Practice</button>
     <button id="mBeat" aria-pressed="false">Beat mode</button>
   </div>
@@ -117,7 +119,7 @@ canvas{display:block;width:100%;height:100%}
 
 <script>
 (function(){'use strict';
-const VERSION='v1.7';document.getElementById('ver').textContent=VERSION;
+const VERSION='v1.8';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];
@@ -134,6 +136,8 @@ const SONGS=[
 const parse=s=>{let t=3;return s.split(' ').map(x=>{const[m,d]=x.split(':');const b=+(d||1);const lane=m==='C+'?7:NOTES.indexOf(m);const o={lane,t,d:b,done:0};t+=b;return o})};
 
 const $=id=>document.getElementById(id);
+let tgt=-1,tgtAt=0,level=0,got=0,lock=0,hintNow=false;
+const POOLS=[[0,1,2],[0,1,2,3,4],[0,1,2,3,4,5,6,7]],LVL=['C D E','C D E F G','All the white keys'];
 let song=0,mode='wait',notes=[],now=0,run=false,score=0,combo=0,best=0,perf=0,good=0,miss=0,wrong=0,last=0;
 let ac=null,an=null,buf=null,mic=false,fx=[],parts=[],flash=Array(8).fill(0);
 
@@ -142,7 +146,8 @@ const BLK=[{n:'C♯',at:1,f:277.18,k:'w'},{n:'D♯',at:2,f:311.13,k:'e'},{n:'F�
 $('keys').innerHTML=NOTES.map((n,i)=>`<button class="key${i===0?' mid':''}" id="k${i}" style="--c:${COL[i]}" aria-label="${n}${i===7?' high':''}"><i></i>${n}<small>${KB[i].toUpperCase()}</small></button>`).join('')
  +BLK.map((b,i)=>`<button class="blk" id="b${i}" style="left:${b.at*12.5}%" aria-label="${b.n}">${b.n}</button>`).join('');
 function black(i){const b=BLK[i],el=$('b'+i);el.classList.add('on');setTimeout(()=>el.classList.remove('on'),140);tone(b.f);
- if(!run)return;const nx=notes.find(n=>!n.done);if(!nx)return;combo=0;if(mode==='wait'){wrong++;say(`That's ${b.n}! Try ${NOTES[nx.lane]}`,'#ff8a80',b.at)}hud()}
+ if(!run)return;if(mode==='learn'){if(!lock){combo=0;wrong++;hintNow=true;say(`That's ${b.n}. Find ${NOTES[tgt]}!`,'#ff8a80',b.at);hud()}return}
+ const nx=notes.find(n=>!n.done);if(!nx)return;combo=0;if(mode==='wait'){wrong++;say(`That's ${b.n}! Try ${NOTES[nx.lane]}`,'#ff8a80',b.at)}hud()}
 
 const cv=$('cv'),cx=cv.getContext('2d');let W=0,H=0,dpr=1;
 function size(){dpr=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
@@ -169,7 +174,7 @@ function ding(ok){const a=audio(),t=a.currentTime,g=a.createGain(),o=a.createOsc
 function toast(t){$('tText').textContent=t;$('toast').hidden=false}
 $('tClose').onclick=()=>$('toast').hidden=true;
 
-function start(){try{audio()}catch(e){}notes=parse(SONGS[song].s);now=0;score=combo=best=perf=good=miss=wrong=0;fx=[];parts=[];run=true;$('msg').hidden=true;hud()}
+function start(){try{audio()}catch(e){}notes=mode==='learn'?[]:parse(SONGS[song].s);level=0;got=0;lock=0;if(mode==='learn')setTimeout(nextTarget,400);now=0;score=combo=best=perf=good=miss=wrong=0;fx=[];parts=[];run=true;$('msg').hidden=true;hud()}
 function finish(){run=false;const tot=notes.length;
  const acc=mode==='wait'?tot/(tot+wrong):(perf+good*.6)/tot;const st=acc>=.9?3:acc>=.7?2:1;
  $('mTitle').textContent=st===3?'Superstar!':st===2?'Great job!':'Nice try!';
@@ -179,10 +184,17 @@ function finish(){run=false;const tot=notes.length;
 function hud(){$('score').textContent=score;$('combo').textContent=combo}
 
 const same=(a,b,m)=>a===b||(m&&NOTES[a]===NOTES[b]);
+function nextTarget(){if(!run||mode!=='learn')return;const pool=POOLS[level];let n;do{n=pool[Math.floor(Math.random()*pool.length)]}while(n===tgt&&pool.length>1);
+ tgt=n;tgtAt=performance.now();hintNow=level===0;lock=0;tone(FREQ[tgt])}
 function press(lane,fromMic){
  flash[lane]=1;const k=$('k'+lane);k.classList.add('on');setTimeout(()=>k.classList.remove('on'),140);
  if(!fromMic)tone(FREQ[lane]);
  if(!run)return;
+ if(mode==='learn'){if(lock||tgt<0)return;
+  if(same(lane,tgt,fromMic)){lock=1;got++;combo++;best=Math.max(best,combo);score+=100+Math.min(combo,20)*5;burst(tgt);say(`Yes! That's ${NOTES[tgt]}`,COL[tgt],tgt);
+   setTimeout(()=>{if(got>=8&&level<2){level++;got=0;say('Level up! New keys','#ffd23f',3.5)}nextTarget()},1000)}
+  else{wrong++;combo=0;hintNow=true;say(`That's ${NOTES[lane]}. Find ${NOTES[tgt]}!`,'#ff8a80',lane)}
+  hud();return}
  const next=notes.find(n=>!n.done);if(!next)return;
  if(mode==='wait'){
   if(same(lane,next.lane,fromMic)&&next.t-now<1.2){hit(next,'Yes!',100)}
@@ -229,7 +241,7 @@ function listen(){
  const mn=Math.min.apply(null,cand),mxv=Math.max.apply(null,cand);if(mxv-mn>STEADY)return;
  fired=true;const pc=((Math.round((mn+mxv)/2)%12)+12)%12,name=PCN[pc];$('heard').textContent=name;
  if(name.length>1){if(run){if(mode==='wait')wrong++;combo=0;say('That was '+name,'#ff8a80',3);hud()}return}
- let lane=NOTES.indexOf(name);const nx=notes.find(n=>!n.done);if(name==='C'&&nx&&nx.lane===7)lane=7;
+ let lane=NOTES.indexOf(name);const nx=notes.find(n=>!n.done);if(name==='C'&&((nx&&nx.lane===7)||(mode==='learn'&&tgt===7)))lane=7;
  press(lane,true)}
 
 /* drawing */
@@ -255,12 +267,17 @@ function draw(){
  for(const f of fx){cx.globalAlpha=f.a;cx.fillStyle=f.c;cx.font='700 30px Fredoka,sans-serif';cx.textAlign='center';
   const x=Math.min(Math.max((f.l+.5)*lw,80),W-80);cx.fillText(f.t,x,hy-90-(1-f.a)*40);f.a-=.02}
  cx.globalAlpha=1;fx=fx.filter(f=>f.a>0);
- if(run&&now<3){cx.fillStyle='#fff';cx.font='700 64px Fredoka,sans-serif';cx.textAlign='center';cx.fillText(String(3-Math.floor(now)),W/2,H*.4)}
+ if(run&&mode==='learn'&&tgt>=0){const x=(tgt+.5)*lw,bob=Math.sin(performance.now()/300)*8,gr=Math.min(lw*.48,48);
+  cx.fillStyle=COL[tgt]+'22';cx.fillRect(tgt*lw,0,lw,hy);gem(x,hy-ppb*1.2+bob,gr,tgt,0);
+  cx.fillStyle='#fff';cx.textAlign='center';cx.font='700 '+Math.min(56,W/9)+'px Fredoka,sans-serif';cx.fillText('Find '+NOTES[tgt]+(tgt===7?' (high)':''),W/2,H*.2);
+  cx.font='600 16px Fredoka,sans-serif';cx.fillStyle='#ffffffaa';cx.fillText('Level '+(level+1)+': '+LVL[level]+(level<2?'  ·  '+got+'/8':''),W/2,H*.2+30)}
+ if(run&&mode!=='learn'&&now<3){cx.fillStyle='#fff';cx.font='700 64px Fredoka,sans-serif';cx.textAlign='center';cx.fillText(String(3-Math.floor(now)),W/2,H*.4)}
 }
 function loop(ts){requestAnimationFrame(loop);try{step(ts)}catch(e){report(e)}}
 function step(ts){
  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;listen();
- if(run){const bpm=SONGS[song].bpm*(mode==='wait'?.8:1);now+=dt*bpm/60;
+ if(run&&mode==='learn'){const show=hintNow||performance.now()-tgtAt>(level===0?0:5000);for(let i=0;i<8;i++)$('k'+i).classList.toggle('hint',show&&i===tgt&&!lock)}
+ else if(run){const bpm=SONGS[song].bpm*(mode==='wait'?.8:1);now+=dt*bpm/60;
   const nx=notes.find(n=>!n.done);
   if(mode==='wait'&&nx&&now>nx.t)now=nx.t;
   if(mode==='beat')for(const n of notes)if(!n.done&&now-n.t>.5){n.done=2;miss++;combo=0;say('Miss','#888',n.lane);hud()}
@@ -271,13 +288,13 @@ let reported=false;function report(e){if(reported)return;reported=true;toast('Oo
 requestAnimationFrame(loop);
 
 /* events */
-$('songs').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;song=+b.dataset.i;
+$('songs').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;song=+b.dataset.i;if(mode==='learn')setMode('wait');
  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b));run=false;
  $('mTitle').textContent=SONGS[song].n;$('mStars').hidden=true;$('mText').textContent='Press Play when you are ready.';$('go2').textContent='Play!';$('msg').hidden=false};
-const setMode=m=>{mode=m;$('mWait').setAttribute('aria-pressed',m==='wait');$('mBeat').setAttribute('aria-pressed',m==='beat');run=false;
- $('mTitle').textContent=m==='wait'?'Practice mode':'Beat mode';$('mStars').hidden=true;
- $('mText').textContent=m==='wait'?'The notes wait for you. Take your time and find each key.':'The notes keep moving. Hit them right on the circles for a Perfect!';$('go2').textContent='Play!';$('msg').hidden=false};
-$('mWait').onclick=()=>setMode('wait');$('mBeat').onclick=()=>setMode('beat');
+const setMode=m=>{mode=m;$('mLearn').setAttribute('aria-pressed',m==='learn');$('songs').classList.toggle('off',m==='learn');for(let i=0;i<8;i++)$('k'+i).classList.remove('hint');tgt=-1;$('mWait').setAttribute('aria-pressed',m==='wait');$('mBeat').setAttribute('aria-pressed',m==='beat');run=false;
+ $('mTitle').textContent=m==='learn'?'Learn the keys':m==='wait'?'Practice mode':'Beat mode';$('mStars').hidden=true;
+ $('mText').textContent=m==='learn'?'One note at a time, no rush. Hear it, then find it on the piano. Start with C D E and unlock more keys as you go.':m==='wait'?'The notes wait for you. Take your time and find each key.':'The notes keep moving. Hit them right on the circles for a Perfect!';$('go2').textContent='Play!';$('msg').hidden=false};
+$('mLearn').onclick=()=>setMode('learn');$('mWait').onclick=()=>setMode('wait');$('mBeat').onclick=()=>setMode('beat');
 $('go').onclick=start;$('go2').onclick=start;$('micBtn').onclick=micOn;
 $('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('.blk');if(b){e.preventDefault();black(+b.id.slice(1));return}
  const k=e.target.closest('.key');if(!k)return;e.preventDefault();press(+k.id.slice(1),false)});

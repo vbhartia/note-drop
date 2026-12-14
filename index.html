@@ -154,7 +154,7 @@ body.lessons .fp{display:none!important}
 
 <script>
 (function(){'use strict';
-const VERSION='v2.0.2';document.getElementById('ver').textContent=VERSION;
+const VERSION='v2.0.3';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];
@@ -191,7 +191,7 @@ const ro=new ResizeObserver(size);ro.observe(cv);
 let master=null,unlocked=false;
 function audio(){
  try{
-  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  if(!ac){
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
    ac=new AC();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}
   if(ac.state!=='running'){const p=ac.resume&&ac.resume();if(p&&p.catch)p.catch(()=>{})}
@@ -277,7 +277,7 @@ function say(t,c,l){fx.push({t,c,l,a:1})}
 function burst(l){const x=(l+.5)*W/8,y=H-56;for(let i=0;i<16;i++){const a=Math.random()*6.28,s=2+Math.random()*4;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-2,c:COL[l],a:1})}}
 
 /* pitch detection */
-let stream=null;
+let stream=null;setSession('playback');
 function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
 async function micOn(){
  if(mic){mic=false;$('sens').hidden=true;$('micBtn').setAttribute('aria-pressed','false');$('micTxt').innerHTML='Listen<span class="lg"> to piano</span>';$('hear').hidden=true;

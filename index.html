@@ -8,7 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--red:light-dark(#e63b2e,#a8261c);--red2:light-dark(#c42d21,#7e1b13);--yel:#ffd23f;--stage:#17151c;--ink:light-dark(#1d1a17,#f6efe6);--cream:light-dark(#fff6e8,#241f1c)}
+:root{--red:#e63b2e;--red2:#c42d21;--yel:#ffd23f;--stage:#17151c;--ink:#1d1a17}
+@supports (color:light-dark(red,red)){:root{color-scheme:light dark;--red:light-dark(#e63b2e,#a8261c);--red2:light-dark(#c42d21,#7e1b13);--ink:light-dark(#1d1a17,#f6efe6)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--red);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -16,6 +17,7 @@ button,select{font:inherit;color:inherit}
 button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<script>window.addEventListener('error',function(e){var d=document.getElementById('err');if(!d){d=document.createElement('div');d.id='err';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9;background:#fff;color:#000;padding:10px;border-radius:10px;font:14px system-ui';(document.body||document.documentElement).appendChild(d)}d.textContent='Oops, something broke. Please screenshot this: '+e.message+' (line '+e.lineno+')'})</script>
 </head>
 <body>
 <style>
@@ -87,7 +89,7 @@ canvas{display:block;width:100%;height:100%}
 .felt{height:8px;background:#9b1b25;margin:0 -8px 0}
 .keys{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));height:clamp(130px,24vh,200px);touch-action:none}
 .key{border:1px solid #bbb;border-top:0;border-radius:0 0 8px 8px;background:linear-gradient(#f4f1ea,#fff 12%);color:#1d1a17;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;padding:0 0 10px;font-weight:700;font-size:20px;cursor:pointer;box-shadow:inset 0 -8px 0 #e4ded3;position:relative}
-.key i{width:min(70%,26px);aspect-ratio:1;border-radius:50%;background:var(--c);display:block}
+.key i{width:22px;height:22px;border-radius:50%;background:var(--c);display:block}
 .key small{font-size:12px;font-weight:400;opacity:.5;line-height:1}
 .key.mid::after{content:"Middle C";position:absolute;bottom:-16px;font-size:11px;font-weight:600;color:#fff;white-space:nowrap}
 .key.on{background:var(--c);color:#fff;box-shadow:inset 0 -2px 0 #0003}
@@ -146,24 +148,26 @@ const ro=new ResizeObserver(size);ro.observe(cv);
 
 let master=null,unlocked=false;
 function audio(){
- if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
-  ac=new (window.AudioContext||window.webkitAudioContext)();
-  const comp=ac.createDynamicsCompressor();master=ac.createGain();master.gain.value=1;master.connect(comp).connect(ac.destination)}
- if(ac.state!=='running')ac.resume().catch(()=>{});
- if(!unlocked){const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,22050);s.connect(ac.destination);s.start(0);unlocked=true}
+ try{
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+   ac=new AC();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}
+  if(ac.state!=='running'){const p=ac.resume&&ac.resume();if(p&&p.catch)p.catch(()=>{})}
+  if(!unlocked){const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,22050);s.connect(ac.destination);s.start(0);unlocked=true}
+ }catch(e){}
  return ac}
-['pointerdown','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{audio();if(ac.state==='running')unlocked=true},{capture:true}));
-function tone(f){const a=audio(),t=a.currentTime+.01,g=a.createGain(),lp=a.createBiquadFilter();
+['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>audio(),true));
+function tone(f){const a=audio();if(!a||!master)return;try{const t=a.currentTime+.01,g=a.createGain(),lp=a.createBiquadFilter();
  lp.type='lowpass';lp.frequency.setValueAtTime(f*8,t);lp.frequency.exponentialRampToValueAtTime(f*2,t+.8);lp.connect(g);g.connect(master);
  [[1,'triangle',.9],[2,'sine',.35],[3,'sine',.12],[1.003,'sawtooth',.08]].forEach(([m,ty,v])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f*m;og.gain.value=v;o.connect(og).connect(lp);o.start(t);o.stop(t+1.6)});
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.008);g.gain.exponentialRampToValueAtTime(.25,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+1.5)}
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.008);g.gain.exponentialRampToValueAtTime(.25,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+1.5)}catch(e){}}
 function ding(ok){const a=audio(),t=a.currentTime,g=a.createGain(),o=a.createOscillator();o.type='square';o.frequency.setValueAtTime(ok?880:180,t);
  g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.16)}
 
 function toast(t){$('tText').textContent=t;$('toast').hidden=false}
 $('tClose').onclick=()=>$('toast').hidden=true;
 
-function start(){audio();notes=parse(SONGS[song].s);now=0;score=combo=best=perf=good=miss=wrong=0;fx=[];parts=[];run=true;$('msg').hidden=true;hud()}
+function start(){try{audio()}catch(e){}notes=parse(SONGS[song].s);now=0;score=combo=best=perf=good=miss=wrong=0;fx=[];parts=[];run=true;$('msg').hidden=true;hud()}
 function finish(){run=false;const tot=notes.length;
  const acc=mode==='wait'?tot/(tot+wrong):(perf+good*.6)/tot;const st=acc>=.9?3:acc>=.7?2:1;
  $('mTitle').textContent=st===3?'Superstar!':st===2?'Great job!':'Nice try!';
@@ -196,7 +200,7 @@ async function micOn(){
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
   const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-  const a=audio();an=a.createAnalyser();an.fftSize=2048;a.createMediaStreamSource(s).connect(an);buf=new Float32Array(an.fftSize);
+  const a=audio();if(!a)throw 0;an=a.createAnalyser();an.fftSize=2048;a.createMediaStreamSource(s).connect(an);buf=new Float32Array(an.fftSize);
   mic=true;$('micBtn').setAttribute('aria-pressed','true');$('micTxt').textContent='Listening';$('hear').hidden=false;
  }catch(e){toast(location.hostname.endsWith('claude.ai')||window.top!==window?'The mic can\'t be used inside a Claude link. Open the game from its own web address to use your piano. Tapping the keys works here.':'The mic was not allowed. Check your browser\'s microphone permission for this site, then try again.')}
 }
@@ -223,7 +227,7 @@ function listen(){
 
 /* drawing */
 function gem(x,y,r,l,tail){
- if(tail>0){cx.fillStyle=COL[l]+'66';cx.beginPath();cx.roundRect(x-r*.45,y-tail,r*.9,tail,r*.45);cx.fill()}
+ if(tail>0){cx.fillStyle=COL[l]+'66';if(cx.roundRect){cx.beginPath();cx.roundRect(x-r*.45,y-tail,r*.9,tail,r*.45);cx.fill()}else cx.fillRect(x-r*.45,y-tail,r*.9,tail)}
  cx.fillStyle=COL[l];cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();
  cx.fillStyle='#ffffff40';cx.beginPath();cx.arc(x-r*.3,y-r*.35,r*.35,0,7);cx.fill();
  for(const s of[-1,1]){cx.fillStyle='#fff';cx.beginPath();cx.arc(x+s*r*.32,y-r*.22,r*.2,0,7);cx.fill();cx.fillStyle='#17151c';cx.beginPath();cx.arc(x+s*r*.32,y-r*.17,r*.1,0,7);cx.fill()}
@@ -246,7 +250,8 @@ function draw(){
  cx.globalAlpha=1;fx=fx.filter(f=>f.a>0);
  if(run&&now<3){cx.fillStyle='#fff';cx.font='700 64px Fredoka,sans-serif';cx.textAlign='center';cx.fillText(String(3-Math.floor(now)),W/2,H*.4)}
 }
-function loop(ts){
+function loop(ts){requestAnimationFrame(loop);try{step(ts)}catch(e){report(e)}}
+function step(ts){
  const dt=Math.min(.05,(ts-last)/1000||0);last=ts;listen();
  if(run){const bpm=SONGS[song].bpm*(mode==='wait'?.8:1);now+=dt*bpm/60;
   const nx=notes.find(n=>!n.done);
@@ -254,7 +259,8 @@ function loop(ts){
   if(mode==='beat')for(const n of notes)if(!n.done&&now-n.t>.5){n.done=2;miss++;combo=0;say('Miss','#888',n.lane);hud()}
   for(let i=0;i<8;i++)$('k'+i).classList.toggle('hint',mode==='wait'&&nx&&nx.lane===i&&nx.t-now<1);
   const lastN=notes[notes.length-1];if(!nx&&now>lastN.t+lastN.d+.5){for(let i=0;i<8;i++)$('k'+i).classList.remove('hint');finish()}}
- draw();requestAnimationFrame(loop)}
+ draw()}
+let reported=false;function report(e){if(reported)return;reported=true;toast('Oops, something broke. Please screenshot this: '+(e&&e.message||e))}
 requestAnimationFrame(loop);
 
 /* events */

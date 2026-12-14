@@ -97,6 +97,10 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 <div class="scrim" id="scrim" hidden></div>
 <nav class="drawer" id="drawer" aria-label="Menu">
   <div class="dh"><b>Menu</b><button class="ib" id="closeBtn" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <section><h3>Real piano</h3>
+    <div class="row"><button class="mic" id="micBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">Listen<span class="lg"> to piano</span></span></button>
+    <select class="sens" id="sens" aria-label="Mic sensitivity" hidden><option value="quiet">Quiet room</option><option value="normal" selected>Normal room</option><option value="noisy">Noisy room</option></select></div>
+    <p class="tip">Put this device near the keys. The app hears which note you play, in any octave.</p></section>
   <section><h3>Play</h3><div class="seg" role="group" aria-label="View"><button id="vPath" aria-pressed="true">Lessons</button><button id="vFree" aria-pressed="false">Free play</button></div></section>
   <section><h3>Show notes as</h3><div class="seg" role="group" aria-label="Note view"><button id="vFall" aria-pressed="true">Falling notes</button><button id="vSheet" aria-pressed="false">Sheet music</button></div></section>
   <section class="lp"><h3 id="mapSum">Your lessons</h3><div class="map" id="map"></div></section>
@@ -107,10 +111,6 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
     <button id="mBeat" aria-pressed="false">Beat</button>
   </div></section>
   <button class="go fp" id="go">Play!</button>
-  <section><h3>Real piano</h3>
-    <div class="row"><button class="mic" id="micBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">Listen<span class="lg"> to piano</span></span></button>
-    <select class="sens" id="sens" aria-label="Mic sensitivity" hidden><option value="quiet">Quiet room</option><option value="normal" selected>Normal room</option><option value="noisy">Noisy room</option></select></div>
-    <p class="tip">Put this device near the keys. The app hears which note you play, in any octave.</p></section>
   <section class="foot">
     <a href="stickers.html">Print color stickers for your piano keys</a>
     <p>On a computer: A S D F G H J K for white keys, W E T Y U for black keys. Songs are traditional tunes.</p>
@@ -126,6 +126,8 @@ canvas{display:block;width:100%;height:100%}
 .hud b{font-size:24px;color:var(--yel)}
 .hear{background:#ffffff1f;border-radius:14px;padding:2px 12px;align-self:flex-start}
 .hear b{color:#3ddc84}
+.lvl{display:inline-block;width:46px;height:8px;border-radius:4px;background:#ffffff30;margin-left:8px;vertical-align:middle;overflow:hidden}.lvl i{display:block;height:100%;width:0;background:#3ddc84;border-radius:4px}
+.stage.paper .lvl{background:#0000001a}
 .stage.paper .hud{color:#17151c}.stage.paper .hud b{color:#c42d21}.stage.paper .hear{background:#0000000f}.stage.paper .hear b{color:#1a8a4c}
 .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:#fff;padding:24px;background:#17151cf5}
 .msg[hidden],.msg [hidden]{display:none}
@@ -152,7 +154,7 @@ body.lessons .fp{display:none!important}
 <div class="cab">
   <div class="stage" id="stage">
     <canvas id="cv"></canvas>
-    <div class="hud"><span>Score <b id="score">0</b></span><span class="hear" id="hear" hidden>I hear: <b id="heard">–</b></span><span>Combo <b id="combo">0</b></span></div>
+    <div class="hud"><span>Score <b id="score">0</b></span><span class="hear" id="hear" hidden>I hear: <b id="heard">–</b><span class="lvl"><i id="lvl"></i></span></span><span>Combo <b id="combo">0</b></span></div>
     <div class="msg" id="msg">
       <div class="path" id="path" hidden></div>
       <div id="msgBody">
@@ -193,7 +195,7 @@ body.lessons .fp{display:none!important}
 
 <script>
 (function(){'use strict';
-const VERSION='v2.4.1';document.getElementById('ver').textContent=VERSION;
+const VERSION='v2.5';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];
@@ -352,12 +354,12 @@ async function micOn(){
  if(!s&&err&&err.name!=='NotAllowedError'){try{s=await navigator.mediaDevices.getUserMedia({audio:true});err=null}catch(e){err=e}}
  if(!s){setSession('playback');const ios=/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)&&'ontouchend' in document;
   toast(err&&err.name==='NotAllowedError'?(ios?'Safari blocked the mic. Tap aA (or the page menu) in the address bar, then Website Settings, then set Microphone to Allow, and tap Listen again. Also check Settings, Apps, Safari, Microphone.':'The mic was blocked. Allow the microphone for this site in your browser settings, then tap Listen again.'):'Could not start the mic ('+(err&&err.name||'unknown')+'). Tap Listen to try again.');return}
- try{stream=s;const a=audio();if(!a)throw 0;if(a.state!=='running'&&a.resume)await a.resume();
+ try{stream=s;if(ac){try{ac.close()}catch(e){}ac=null;master=null;unlocked=false}const a=audio();if(!a)throw 0;if(a.state!=='running'&&a.resume)await a.resume();
   an=a.createAnalyser();an.fftSize=2048;a.createMediaStreamSource(s).connect(an);buf=new Float32Array(an.fftSize);
   mic=true;$('sens').hidden=false;$('live').hidden=false;$('micBtn').setAttribute('aria-pressed','true');$('micTxt').textContent='Listening';$('hear').hidden=false;
  }catch(e){toast('Could not start listening. Tap Listen to try again.')}
 }
-function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r=Math.sqrt(r/n);if(r<.01)return[-1,r,0];
+function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r=Math.sqrt(r/n);if(r<.004)return[-1,r,0];
  const lo=Math.floor(sr/FMAX),hi=Math.min(Math.ceil(sr/FMIN)+2,n>>1),m=n-hi,c=new Float32Array(hi+1);
  for(let i=0;i<=hi;i++){let s=0;for(let j=0;j<m;j++)s+=b[j]*b[j+i];c[i]=s}
  let d=1;while(d<hi&&c[d]>c[d+1])d++;let mx=-1,p=-1;for(let i=Math.max(d,lo);i<hi;i++)if(c[i]>mx){mx=c[i];p=i}
@@ -365,7 +367,7 @@ function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r
  return[sr/(A?p-B/(2*A):p),r,cl]}
 /* Voice rejection: a piano note has a sharp attack, then a pure, rock-steady pitch.
    Speech glides in pitch, is less pure, and adult voices sit below middle C. */
-const FMIN=240,FMAX=1100,CLARITY=.9,STEADY=.2,NEED=8,NEED_WRONG=12,SENS={quiet:.012,normal:.025,noisy:.05};
+const FMIN=240,FMAX=1100,CLARITY=.9,STEADY=.2,NEED=8,NEED_WRONG=12,SENS={quiet:.005,normal:.01,noisy:.025};
 let gate=SENS.normal;try{gate=SENS[localStorage.getItem('nd-sens')]||gate}catch(e){}
 let hist=[],bg=[],env=[],onsetAt=-1e9,fired=true,cand=[],lastTone=-1e9;
 function expected(){if(mode==='learn')return tgt;const nx=notes.find(n=>!n.done);return nx?nx.lane:-1}
@@ -374,6 +376,7 @@ function listen(){
  const res=pitch(buf,ac.sampleRate),f=res[0],cl=res[2];
  // short 20ms loudness, so a key strike (instant) and a voice (swells in) look different
  let q=0;for(let i=buf.length-1024;i<buf.length;i++)q+=buf[i]*buf[i];const r=Math.sqrt(q/1024);
+ {const lv=$('lvl');lv.style.width=Math.min(100,r/gate*45)+'%';lv.style.background=r>gate?'#3ddc84':'#9a9a9a'}
  const prev=hist.length>=2?hist[hist.length-2]:1;hist.push(r);if(hist.length>6)hist.shift();
  bg.push(r);if(bg.length>300)bg.shift();const room=Math.min.apply(null,bg);
  if(t-lastTone<450)return;
@@ -381,8 +384,8 @@ function listen(){
  if(fired)return;if(t-onsetAt>400){fired=true;return}
  env.push(r);
  // piano: loudest right at the strike, then only fades. Voices swell up or wobble.
- const pk=env.indexOf(Math.max.apply(null,env));if(env.length>4&&pk>2){fired=true;return}
- {let lo=1e9;for(let i=pk;i<env.length;i++){lo=Math.min(lo,env[i]);if(env[i]>lo*1.12){fired=true;return}}}
+ const pk=env.indexOf(Math.max.apply(null,env));if(env.length>5&&pk>3){fired=true;return}
+ {let lo=1e9;for(let i=pk;i<env.length;i++){lo=Math.min(lo,env[i]);if(env[i]>lo*1.25){fired=true;return}}}
  if(f<FMIN||f>FMAX||cl<CLARITY)return;
  const mf=69+12*Math.log2(f/440);cand.push(mf);if(cand.length>NEED_WRONG)cand.shift();
  if(cand.length<NEED)return;

@@ -72,6 +72,18 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 .tip{margin:8px 0 0;font-size:14px;opacity:.9}
 .go{min-height:52px;padding:0 26px;border-radius:26px;border:0;background:var(--yel);color:#1d1a17;font-weight:700;font-size:20px;box-shadow:0 4px 0 #c79a00;cursor:pointer}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 #c79a00}
+.lp{display:none}body.lessons .lp{display:block}
+.map{position:relative;margin:6px 0 0}
+.map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mn{position:absolute;width:120px;margin-left:-60px;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#fff;font:inherit;cursor:pointer;padding:0}
+.mn i{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:22px;color:#17151c;box-shadow:0 5px 0 #0003;border:3px solid #fff}
+.mn span{font-size:13px;font-weight:600;line-height:1.15;text-align:center}
+.mn em{font-style:normal;font-size:13px;letter-spacing:1px;color:var(--yel);line-height:1}.mn em u{text-decoration:none;color:#ffffff40}
+.mn.lock{cursor:default}.mn.lock i{background:#ffffff30!important;border-color:#ffffff40;box-shadow:none}.mn.lock span{opacity:.6}
+.mn.cur i{animation:pulse 1.2s ease-in-out infinite;border-color:var(--yel)}
+.mn b{position:absolute;top:-30px;background:var(--yel);color:#17151c;font-size:13px;padding:3px 10px;border-radius:10px;white-space:nowrap}
+@keyframes pulse{50%{transform:scale(1.08);box-shadow:0 0 0 8px #ffd23f55}}
+.mn svg{width:22px;height:22px}
 .foot{font-size:14px;opacity:.95;margin-top:auto}
 .foot a{color:var(--yel);font-weight:600}
 .foot p{margin:8px 0}
@@ -86,6 +98,7 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 <nav class="drawer" id="drawer" aria-label="Menu">
   <div class="dh"><b>Menu</b><button class="ib" id="closeBtn" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <section><h3>Play</h3><div class="seg" role="group" aria-label="View"><button id="vPath" aria-pressed="true">Lessons</button><button id="vFree" aria-pressed="false">Free play</button></div></section>
+  <section class="lp"><h3 id="mapSum">Your lessons</h3><div class="map" id="map"></div></section>
   <section class="fp"><h3>Song</h3><div class="songs" id="songs"></div></section>
   <section class="fp"><h3>Mode</h3><div class="seg" role="group" aria-label="Mode">
     <button id="mLearn" aria-pressed="false">Learn keys</button>
@@ -178,7 +191,7 @@ body.lessons .fp{display:none!important}
 
 <script>
 (function(){'use strict';
-const VERSION='v2.2';document.getElementById('ver').textContent=VERSION;
+const VERSION='v2.3';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];
@@ -270,6 +283,12 @@ function bumpStreak(){const t=day(0);if(prog.last===t)return;prog.streak=prog.la
 function liveStreak(){return prog.last===day(0)||prog.last===day(1)?(+prog.streak||0):0}
 function isOpen(i){return i===0||(prog.stars[i-1]||0)>0}
 function clearHints(){for(let i=0;i<8;i++)$('k'+i).classList.remove('hint')}
+function renderMap(){const el=$('map');if(!el)return;const W=el.clientWidth||300,RH=108,amp=Math.min(80,W/2-62),off=[0,.7,1,.7,0,-.7,-1,-.7];
+ let cur=-1;for(let i=0;i<LESSONS.length;i++)if(isOpen(i)&&!(+prog.stars[i]>0)){cur=i;break}
+ const pts=LESSONS.map((l,i)=>[W/2+off[i%8]*amp,i*RH+40]);el.style.height=(LESSONS.length*RH+10)+'px';
+ const st=liveStreak(),total=prog.stars.reduce((a,b)=>a+(+b||0),0);$('mapSum').textContent=(st?st+' day streak · ':'')+total+' of '+LESSONS.length*3+' stars';
+ el.innerHTML='<svg viewBox="0 0 '+W+' '+(LESSONS.length*RH+10)+'"><polyline points="'+pts.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="#ffffff55" stroke-width="6" stroke-dasharray="2 12" stroke-linecap="round"/></svg>'+
+  LESSONS.map((l,i)=>{const s=Math.min(3,+prog.stars[i]||0),u=isOpen(i);return '<button class="mn'+(u?'':' lock')+(i===cur?' cur':'')+'" data-i="'+i+'" style="left:'+pts[i][0]+'px;top:'+(pts[i][1]-29)+'px"'+(u?'':' disabled')+' aria-label="Lesson '+(i+1)+': '+l.t+'">'+(i===cur?'<b>Start</b>':'')+'<i style="background:'+COL[i%8]+'">'+(u?i+1:LOCK)+'</i><span>'+l.t+'</span>'+(u?'<em>'+'★'.repeat(s)+'<u>'+'★'.repeat(3-s)+'</u></em>':'')+'</button>'}).join('')}
 function showPath(){run=false;lesson=-1;tgt=-1;clearHints();$('msgBody').hidden=true;$('path').hidden=false;$('msg').hidden=false;
  const st=liveStreak(),total=prog.stars.reduce((a,b)=>a+(+b||0),0);
  $('path').innerHTML='<div class="ph"><h2>Lessons</h2><span>'+(st?'<b>'+st+'</b> day streak':'Play today to start a streak')+' · <b>'+total+'</b>/'+LESSONS.length*3+' stars</span></div><div class="grid">'+
@@ -428,7 +447,8 @@ const setMode=m=>{mode=m;$('path').hidden=true;$('msgBody').hidden=false;$('back
 $('mLearn').onclick=()=>setMode('learn');$('mWait').onclick=()=>setMode('wait');$('mBeat').onclick=()=>setMode('beat');
 {let k='normal';try{k=localStorage.getItem('nd-sens')||k}catch(e){}$('sens').value=SENS[k]?k:'normal'}
 $('sens').onchange=e=>{gate=SENS[e.target.value];try{localStorage.setItem('nd-sens',e.target.value)}catch(_){}};
-function openMenu(o){$('drawer').classList.toggle('open',o);$('scrim').hidden=!o;$('menuBtn').setAttribute('aria-expanded',o);if(o)$('closeBtn').focus()}
+function openMenu(o){if(o)renderMap();$('drawer').classList.toggle('open',o);$('scrim').hidden=!o;$('menuBtn').setAttribute('aria-expanded',o);if(o)$('closeBtn').focus()}
+$('map').onclick=e=>{const b=e.target.closest('.mn');if(b&&!b.disabled){openMenu(false);startLesson(+b.dataset.i)}};
 $('menuBtn').onclick=()=>openMenu(true);$('closeBtn').onclick=()=>openMenu(false);$('scrim').onclick=()=>openMenu(false);$('live').onclick=()=>openMenu(true);
 addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
 ['vPath','vFree','mLearn','mWait','mBeat','go'].forEach(id=>$(id).addEventListener('click',()=>openMenu(false)));

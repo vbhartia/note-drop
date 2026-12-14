@@ -178,7 +178,7 @@ body.lessons .fp{display:none!important}
 
 <script>
 (function(){'use strict';
-const VERSION='v2.1';document.getElementById('ver').textContent=VERSION;
+const VERSION='v2.2';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];
@@ -190,7 +190,15 @@ const SONGS=[
  {n:'Mary Had a Little Lamb',bpm:96,s:'E D C D E E E:2 D D D:2 E G G:2 E D C D E E E E D D E D C:4'},
  {n:'Twinkle Twinkle',bpm:92,s:'C C G G A A G:2 F F E E D D C:2 G G F F E E D:2 G G F F E E D:2 C C G G A A G:2 F F E E D D C:2'},
  {n:'Ode to Joy',bpm:100,s:'E E F G G F E D C C D E E:1.5 D:.5 D:2 E E F G G F E D C C D E D:1.5 C:.5 C:2'},
- {n:'Jingle Bells',bpm:108,s:'E E E:2 E E E:2 E G C D E:4 F F F F F E E E E D D E D:2 G:2'}
+ {n:'Jingle Bells',bpm:108,s:'E E E:2 E E E:2 E G C D E:4 F F F F F E E E E D D E D:2 G:2'},
+ {n:'Row Row Row Your Boat',bpm:96,s:'C:1.5 C:1.5 C D:.5 E:1.5 E D:.5 E F:.5 G:3 C+:.5 C+:.5 C+:.5 G:.5 G:.5 G:.5 E:.5 E:.5 E:.5 C:.5 C:.5 C:.5 G F:.5 E D:.5 C:3'},
+ {n:'London Bridge',bpm:100,s:'G:1.5 A:.5 G F E F G:2 D E F:2 E F G:2 G:1.5 A:.5 G F E F G:2 D:2 G:2 E C:2'},
+ {n:'Old MacDonald',bpm:104,s:'F F F C D D C:2 A A G G F:3 C F F F C D D C:2 A A G G F:3'},
+ {n:'Frère Jacques',bpm:100,s:'C D E C C D E C E F G:2 E F G:2 G:.5 A:.5 G:.5 F:.5 E C G:.5 A:.5 G:.5 F:.5 E C C G C:2 C G C:2'},
+ {n:'When the Saints',bpm:120,s:'C E F G:4 C E F G:4 C E F G:2 E:2 C:2 E:2 D:4 E E D C:3 C E:2 G:2 G F:3 E F G:2 E:2 C:2 D:2 C:4'},
+ {n:'Itsy Bitsy Spider',bpm:100,s:'C C C D E:1.5 E:.5 E D C D E C:3 E:1.5 E:.5 F G:3 G:1.5 F:.5 E F G E:3 C:1.5 C:.5 D E:1.5 E:.5 E D C D E C:2'},
+ {n:'Au Clair de la Lune',bpm:96,s:'C C C D E:2 D:2 C E D D C:4 C C C D E:2 D:2 C E D D C:4'},
+ {n:'Brahms Lullaby',bpm:90,s:'E:.5 E:.5 G:3 E:.5 E:.5 G:3 E:.5 G:.5 C+:2 B:1.5 A:.5 A:2 G:2 D:.5 E:.5 F:2 D D:.5 E:.5 F:3 D:.5 F:.5 B:.5 A:.5 G:2 B:2 C+:4'}
 ];
 const parse=s=>{let t=3;return s.split(' ').map(x=>{const[m,d]=x.split(':');const b=+(d||1);const lane=m==='C+'?7:NOTES.indexOf(m);const o={lane,t,d:b,done:0};t+=b;return o})};
 
@@ -243,7 +251,16 @@ const LESSONS=[
  {t:'Twinkle Twinkle',k:'song',s:3,m:'wait'},
  {t:'Ode to Joy',k:'song',s:4,m:'wait'},
  {t:'Jingle Bells',k:'song',s:5,m:'wait'},
- {t:'Beat challenge: Twinkle',k:'song',s:3,m:'beat'}];
+ {t:'Beat challenge: Twinkle',k:'song',s:3,m:'beat'},
+ {t:'Row Row Row Your Boat',k:'song',s:6,m:'wait'},
+ {t:'London Bridge',k:'song',s:7,m:'wait'},
+ {t:'Old MacDonald',k:'song',s:8,m:'wait'},
+ {t:'Frère Jacques',k:'song',s:9,m:'wait'},
+ {t:'When the Saints',k:'song',s:10,m:'wait'},
+ {t:'Itsy Bitsy Spider',k:'song',s:11,m:'wait'},
+ {t:'Au Clair de la Lune',k:'song',s:12,m:'wait'},
+ {t:'Brahms Lullaby',k:'song',s:13,m:'wait'},
+ {t:'Beat challenge: Saints',k:'song',s:10,m:'beat'}];
 const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="#17151c" stroke-width="2.4"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 let view='path',lesson=-1,goNext=null,prog={stars:[],streak:0,last:''};
 try{const o=JSON.parse(localStorage.getItem('nd-progress')||'{}');if(o&&typeof o==='object')prog=Object.assign(prog,o);if(!Array.isArray(prog.stars))prog.stars=[]}catch(e){}

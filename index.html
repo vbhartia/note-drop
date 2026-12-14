@@ -112,12 +112,12 @@ canvas{display:block;width:100%;height:100%}
 .note a{color:var(--yel)}
 </style>
   <div class="piano"><div class="felt"></div><div class="keys" id="keys"></div></div>
-  <p class="note">Tap the keys, use A S D F G H J K (black keys: W E T Y U) on a computer, or press <b>Listen to piano</b> to play a real piano. The app hears which note you play, in any octave. Songs are traditional tunes.</p>
+  <p class="note">Tap the keys, use A S D F G H J K (black keys: W E T Y U) on a computer, or press <b>Listen to piano</b> to play a real piano. The app hears which note you play, in any octave. Songs are traditional tunes. <a href="stickers.html">Print color stickers for your piano keys</a>.</p>
 </div>
 
 <script>
 (function(){'use strict';
-const VERSION='v1.6';document.getElementById('ver').textContent=VERSION;
+const VERSION='v1.7';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];
@@ -159,7 +159,7 @@ function audio(){
  }catch(e){}
  return ac}
 ['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>audio(),true));
-function tone(f){const a=audio();if(!a||!master)return;try{const t=a.currentTime+.01,g=a.createGain(),lp=a.createBiquadFilter();
+function tone(f){lastTone=performance.now();const a=audio();if(!a||!master)return;try{const t=a.currentTime+.01,g=a.createGain(),lp=a.createBiquadFilter();
  lp.type='lowpass';lp.frequency.setValueAtTime(f*8,t);lp.frequency.exponentialRampToValueAtTime(f*2,t+.8);lp.connect(g);g.connect(master);
  [[1,'triangle',.9],[2,'sine',.35],[3,'sine',.12],[1.003,'sawtooth',.08]].forEach(([m,ty,v])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f*m;og.gain.value=v;o.connect(og).connect(lp);o.start(t);o.stop(t+1.6)});
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.008);g.gain.exponentialRampToValueAtTime(.25,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+1.5)}catch(e){}}
@@ -206,26 +206,31 @@ async function micOn(){
   mic=true;$('micBtn').setAttribute('aria-pressed','true');$('micTxt').textContent='Listening';$('hear').hidden=false;
  }catch(e){toast(location.hostname.endsWith('claude.ai')||window.top!==window?'The mic can\'t be used inside a Claude link. Open the game from its own web address to use your piano. Tapping the keys works here.':'The mic was not allowed. Check your browser\'s microphone permission for this site, then try again.')}
 }
-function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r=Math.sqrt(r/n);if(r<.012)return[-1,r];
- let a=0,z=n-1;for(let i=0;i<n/2;i++)if(Math.abs(b[i])<.2){a=i;break}for(let i=1;i<n/2;i++)if(Math.abs(b[n-i])<.2){z=n-i;break}
- const x=b.subarray(a,z),m=x.length,L=Math.min(m,Math.floor(sr/70)),c=new Float32Array(L);
- for(let i=0;i<L;i++){let s=0;for(let j=0;j<m-i;j++)s+=x[j]*x[j+i];c[i]=s}
- let d=0;while(d<L-1&&c[d]>c[d+1])d++;let mx=-1,p=-1;for(let i=d;i<L;i++)if(c[i]>mx){mx=c[i];p=i}
- if(p<1||p>=L-1)return[-1,r];const x1=c[p-1],x2=c[p],x3=c[p+1],A=(x1+x3-2*x2)/2,B=(x3-x1)/2;return[sr/(A?p-B/(2*A):p),r]}
-let stable=-1,cnt=0,armed=true,peak=0,firedPc=-1,frame=0;
+function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r=Math.sqrt(r/n);if(r<.01)return[-1,r,0];
+ const lo=Math.floor(sr/FMAX),hi=Math.min(Math.ceil(sr/FMIN)+2,n>>1),m=n-hi,c=new Float32Array(hi+1);
+ for(let i=0;i<=hi;i++){let s=0;for(let j=0;j<m;j++)s+=b[j]*b[j+i];c[i]=s}
+ let d=1;while(d<hi&&c[d]>c[d+1])d++;let mx=-1,p=-1;for(let i=Math.max(d,lo);i<hi;i++)if(c[i]>mx){mx=c[i];p=i}
+ if(p<1||p>=hi)return[-1,r,0];const cl=c[p]/c[0];const x1=c[p-1],x2=c[p],x3=c[p+1],A=(x1+x3-2*x2)/2,B=(x3-x1)/2;
+ return[sr/(A?p-B/(2*A):p),r,cl]}
+/* Voice rejection: a piano note has a sharp attack, then a pure, rock-steady pitch.
+   Speech glides in pitch, is less pure, and adult voices sit below middle C. */
+const FMIN=240,FMAX=1100,GATE=.015,CLARITY=.9,STEADY=.25,NEED=5;
+let hist=[],onsetAt=-1e9,fired=true,cand=[],lastTone=-1e9;
 function listen(){
- if(!mic||++frame%2)return;an.getFloatTimeDomainData(buf);const[f,r]=pitch(buf,ac.sampleRate);
- if(r<peak*.55||r<.012){armed=true;peak=r}
- if(f<0||f>2100){if(r<.012){stable=-1;cnt=0;firedPc=-1}return}
- const pc=((Math.round(69+12*Math.log2(f/440))%12)+12)%12;
- $('heard').textContent=PCN[pc];
- if(pc===stable)cnt++;else{stable=pc;cnt=1}
- if(cnt>=2&&(armed||pc!==firedPc)){
-  armed=false;peak=r;firedPc=pc;
-  const name=PCN[pc];if(name.length>1){if(run){wrong+=mode==='wait'?1:0;combo=0;say('That was '+name,'#ff8a80',3);hud()}return}
-  let lane=NOTES.indexOf(name);const nx=notes.find(n=>!n.done);if(name==='C'&&nx&&nx.lane===7)lane=7;
-  press(lane,true)}
- else if(r>peak)peak=r}
+ if(!mic)return;const t=performance.now();an.getFloatTimeDomainData(buf);
+ const res=pitch(buf,ac.sampleRate),f=res[0],r=res[1],cl=res[2];
+ const prev=hist.length>=3?hist[hist.length-3]:1;hist.push(r);if(hist.length>6)hist.shift();
+ if(t-lastTone<450)return;
+ if(r>GATE&&r>prev*1.6&&t-onsetAt>150){onsetAt=t;fired=false;cand=[]}
+ if(fired||t-onsetAt>300)return;
+ if(f<FMIN||f>FMAX||cl<CLARITY)return;
+ const mf=69+12*Math.log2(f/440);cand.push(mf);if(cand.length>NEED)cand.shift();
+ if(cand.length<NEED)return;
+ const mn=Math.min.apply(null,cand),mxv=Math.max.apply(null,cand);if(mxv-mn>STEADY)return;
+ fired=true;const pc=((Math.round((mn+mxv)/2)%12)+12)%12,name=PCN[pc];$('heard').textContent=name;
+ if(name.length>1){if(run){if(mode==='wait')wrong++;combo=0;say('That was '+name,'#ff8a80',3);hud()}return}
+ let lane=NOTES.indexOf(name);const nx=notes.find(n=>!n.done);if(name==='C'&&nx&&nx.lane===7)lane=7;
+ press(lane,true)}
 
 /* drawing */
 function gem(x,y,r,l,tail){

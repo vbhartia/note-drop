@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Note Drop key stickers</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Fredoka,system-ui,sans-serif;color:#1d1a17;background:#fff}
+main{max-width:760px;margin:auto;padding:20px 16px}
+h1{font-size:36px;line-height:1.05;margin:0 0 6px}
+p{margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:6mm;margin:8mm 0}
+.dot{width:18mm;height:18mm;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:11mm;line-height:1;border:.3mm dashed #0004;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.dot.y{color:#1d1a17}
+.how{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));position:relative;height:120px;max-width:480px;margin:10px 0 18px;border:2px solid #111;border-radius:6px;overflow:hidden}
+.how div{border-right:1px solid #aaa;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px}
+.how div:last-child{border:0}
+.how span{width:22px;height:22px;border-radius:50%;display:block}
+.how b{position:absolute;top:0;width:7%;height:60%;background:#111;transform:translateX(-50%);border-radius:0 0 3px 3px}
+button{font:inherit;font-weight:700;font-size:18px;min-height:48px;padding:0 24px;border:0;border-radius:24px;background:#ffd23f;cursor:pointer}
+@media print{button,.screen{display:none}main{padding:0}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Key stickers</h1>
+  <p class="screen">Print this page, cut out the circles, and stick one near the front edge of each white key, matching the colors in Note Drop. Clear packing tape over the top keeps them on.</p>
+  <p class="screen"><b>Where to put them:</b> find <b>Middle C</b>, usually the C closest to the piano's name in the middle. A <b>C</b> is always the white key just left of a <b>group of 2 black keys</b>. Start there with red and go right: C D E F G A B C. <b>F</b> is always just left of a <b>group of 3 black keys</b>.</p>
+  <div class="how screen" id="how"></div>
+  <button class="screen" onclick="window.print()">Print stickers</button>
+  <div id="sheet"></div>
+</main>
+<script>
+{
+const N=['C','D','E','F','G','A','B','C'],C=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];
+const row=()=>'<div class="row">'+N.map((n,i)=>`<div class="dot${i===2?' y':''}" style="background:${C[i]}">${n}</div>`).join('')+'</div>';
+document.getElementById('sheet').innerHTML=row()+row()+row();
+document.getElementById('how').innerHTML=N.map((n,i)=>`<div><span style="background:${C[i]}"></span></div>`).join('')+[1,2,4,5,6].map(a=>`<b style="left:${a*12.5}%"></b>`).join('');
+}
+</script>
+</body>
+</html>

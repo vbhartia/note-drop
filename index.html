@@ -35,6 +35,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .seg button[aria-pressed=true]{background:var(--yel);color:#1d1a17}
 .mic{min-height:44px;padding:0 14px;border-radius:22px;border:0;background:var(--red2);color:#fff;font-weight:600;display:flex;gap:6px;align-items:center;cursor:pointer}
 .mic[aria-pressed=true]{background:#3ddc84;color:#0f2a1a}
+.sens{min-height:44px;border:0;border-radius:22px;padding:0 12px;background:var(--red2);color:#fff;font-weight:600}
 .mic svg{width:20px;height:20px}
 .go{margin-left:auto;min-height:48px;padding:0 26px;border-radius:24px;border:0;background:var(--yel);color:#1d1a17;font-weight:700;font-size:20px;box-shadow:0 4px 0 #c79a00;cursor:pointer}
 .go:active{transform:translateY(3px);box-shadow:0 1px 0 #c79a00}
@@ -51,6 +52,7 @@ button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
     <button id="mBeat" aria-pressed="false">Beat mode</button>
   </div>
   <button class="mic" id="micBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">Listen<span class="lg"> to piano</span></span></button>
+  <select class="sens" id="sens" aria-label="Mic sensitivity" hidden><option value="quiet">Quiet room</option><option value="normal" selected>Normal room</option><option value="noisy">Noisy room</option></select>
   <button class="go" id="go">Play!</button>
 </div>
 
@@ -119,7 +121,7 @@ canvas{display:block;width:100%;height:100%}
 
 <script>
 (function(){'use strict';
-const VERSION='v1.8.1';document.getElementById('ver').textContent=VERSION;
+const VERSION='v1.9';document.getElementById('ver').textContent=VERSION;
 const NOTES=['C','D','E','F','G','A','B','C'];
 const FREQ=[261.63,293.66,329.63,349.23,392,440,493.88,523.25];
 const COL=['#ff4d4d','#ff9f1c','#ffd23f','#3ddc84','#2ec4f1','#4f6dff','#b15cff','#ff5fa2'];
@@ -210,12 +212,12 @@ function burst(l){const x=(l+.5)*W/8,y=H-56;for(let i=0;i<16;i++){const a=Math.r
 
 /* pitch detection */
 async function micOn(){
- if(mic){mic=false;$('micBtn').setAttribute('aria-pressed','false');$('micTxt').innerHTML='Listen<span class="lg"> to piano</span>';$('hear').hidden=true;return}
+ if(mic){mic=false;$('sens').hidden=true;$('micBtn').setAttribute('aria-pressed','false');$('micTxt').innerHTML='Listen<span class="lg"> to piano</span>';$('hear').hidden=true;return}
  try{
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw 0;
   const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const a=audio();if(!a)throw 0;an=a.createAnalyser();an.fftSize=2048;a.createMediaStreamSource(s).connect(an);buf=new Float32Array(an.fftSize);
-  mic=true;$('micBtn').setAttribute('aria-pressed','true');$('micTxt').textContent='Listening';$('hear').hidden=false;
+  mic=true;$('sens').hidden=false;$('micBtn').setAttribute('aria-pressed','true');$('micTxt').textContent='Listening';$('hear').hidden=false;
  }catch(e){toast(location.hostname.endsWith('claude.ai')||window.top!==window?'The mic can\'t be used inside a Claude link. Open the game from its own web address to use your piano. Tapping the keys works here.':'The mic was not allowed. Check your browser\'s microphone permission for this site, then try again.')}
 }
 function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r=Math.sqrt(r/n);if(r<.01)return[-1,r,0];
@@ -226,22 +228,35 @@ function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r
  return[sr/(A?p-B/(2*A):p),r,cl]}
 /* Voice rejection: a piano note has a sharp attack, then a pure, rock-steady pitch.
    Speech glides in pitch, is less pure, and adult voices sit below middle C. */
-const FMIN=240,FMAX=1100,GATE=.015,CLARITY=.9,STEADY=.25,NEED=5;
-let hist=[],onsetAt=-1e9,fired=true,cand=[],lastTone=-1e9;
+const FMIN=240,FMAX=1100,CLARITY=.9,STEADY=.2,NEED=8,NEED_WRONG=12,SENS={quiet:.012,normal:.025,noisy:.05};
+let gate=SENS.normal;try{gate=SENS[localStorage.getItem('nd-sens')]||gate}catch(e){}
+let hist=[],bg=[],env=[],onsetAt=-1e9,fired=true,cand=[],lastTone=-1e9;
+function expected(){if(mode==='learn')return tgt;const nx=notes.find(n=>!n.done);return nx?nx.lane:-1}
 function listen(){
  if(!mic)return;const t=performance.now();an.getFloatTimeDomainData(buf);
- const res=pitch(buf,ac.sampleRate),f=res[0],r=res[1],cl=res[2];
- const prev=hist.length>=3?hist[hist.length-3]:1;hist.push(r);if(hist.length>6)hist.shift();
+ const res=pitch(buf,ac.sampleRate),f=res[0],cl=res[2];
+ // short 20ms loudness, so a key strike (instant) and a voice (swells in) look different
+ let q=0;for(let i=buf.length-1024;i<buf.length;i++)q+=buf[i]*buf[i];const r=Math.sqrt(q/1024);
+ const prev=hist.length>=2?hist[hist.length-2]:1;hist.push(r);if(hist.length>6)hist.shift();
+ bg.push(r);if(bg.length>300)bg.shift();const room=Math.min.apply(null,bg);
  if(t-lastTone<450)return;
- if(r>GATE&&r>prev*1.6&&t-onsetAt>150){onsetAt=t;fired=false;cand=[]}
- if(fired||t-onsetAt>300)return;
+ if(r>Math.max(gate,room*3)&&r>prev*2&&t-onsetAt>150){onsetAt=t;fired=false;cand=[];env=[]}
+ if(fired)return;if(t-onsetAt>400){fired=true;return}
+ env.push(r);
+ // piano: loudest right at the strike, then only fades. Voices swell up or wobble.
+ const pk=env.indexOf(Math.max.apply(null,env));if(env.length>4&&pk>2){fired=true;return}
+ {let lo=1e9;for(let i=pk;i<env.length;i++){lo=Math.min(lo,env[i]);if(env[i]>lo*1.12){fired=true;return}}}
  if(f<FMIN||f>FMAX||cl<CLARITY)return;
- const mf=69+12*Math.log2(f/440);cand.push(mf);if(cand.length>NEED)cand.shift();
+ const mf=69+12*Math.log2(f/440);cand.push(mf);if(cand.length>NEED_WRONG)cand.shift();
  if(cand.length<NEED)return;
- const mn=Math.min.apply(null,cand),mxv=Math.max.apply(null,cand);if(mxv-mn>STEADY)return;
- fired=true;const pc=((Math.round((mn+mxv)/2)%12)+12)%12,name=PCN[pc];$('heard').textContent=name;
- if(name.length>1){if(run){if(mode==='wait')wrong++;combo=0;say('That was '+name,'#ff8a80',3);hud()}return}
- let lane=NOTES.indexOf(name);const nx=notes.find(n=>!n.done);if(name==='C'&&((nx&&nx.lane===7)||(mode==='learn'&&tgt===7)))lane=7;
+ const use=cand.slice(-NEED),mn=Math.min.apply(null,use),mxv=Math.max.apply(null,use);if(mxv-mn>STEADY)return;
+ const pc=((Math.round((mn+mxv)/2)%12)+12)%12,name=PCN[pc];
+ let lane=NOTES.indexOf(name);const ex=expected();if(name==='C'&&ex===7)lane=7;
+ const ok=lane>=0&&ex>=0&&NOTES[lane]===NOTES[ex];
+ // a wrong note needs longer proof before it counts against the player
+ if(run&&!ok){if(cand.length<NEED_WRONG)return;const a=Math.min.apply(null,cand),b=Math.max.apply(null,cand);if(b-a>STEADY)return}
+ fired=true;$('heard').textContent=name;
+ if(name.length>1){if(run){if(mode==='wait'||mode==='learn')wrong++;combo=0;say('That was '+name,'#ff8a80',3);hud()}return}
  press(lane,true)}
 
 /* drawing */
@@ -295,6 +310,8 @@ const setMode=m=>{mode=m;$('mLearn').setAttribute('aria-pressed',m==='learn');$(
  $('mTitle').textContent=m==='learn'?'Learn the keys':m==='wait'?'Practice mode':'Beat mode';$('mStars').hidden=true;
  $('mText').textContent=m==='learn'?'One note at a time, no rush. Hear it, then find it on the piano. Start with C D E and unlock more keys as you go.':m==='wait'?'The notes wait for you. Take your time and find each key.':'The notes keep moving. Hit them right on the circles for a Perfect!';$('go2').textContent='Play!';$('msg').hidden=false};
 $('mLearn').onclick=()=>setMode('learn');$('mWait').onclick=()=>setMode('wait');$('mBeat').onclick=()=>setMode('beat');
+{let k='normal';try{k=localStorage.getItem('nd-sens')||k}catch(e){}$('sens').value=SENS[k]?k:'normal'}
+$('sens').onchange=e=>{gate=SENS[e.target.value];try{localStorage.setItem('nd-sens',e.target.value)}catch(_){}};
 $('go').onclick=start;$('go2').onclick=start;$('micBtn').onclick=micOn;
 $('keys').addEventListener('pointerdown',e=>{const b=e.target.closest('.blk');if(b){e.preventDefault();black(+b.id.slice(1));return}
  const k=e.target.closest('.key');if(!k)return;e.preventDefault();press(+k.id.slice(1),false)});

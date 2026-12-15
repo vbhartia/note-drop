@@ -1,0 +1,24 @@
+name: iOS build check
+on:
+  push:
+    paths: ['ios/**', 'index.html', 'stickers.html', '.github/workflows/ios.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode
+        run: xcodebuild -version
+      - name: Build for iOS Simulator (no signing)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/NoteDrop.xcodeproj -scheme NoteDrop \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -n 80
+      - name: Build for iPhone/iPad devices (no signing)
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/NoteDrop.xcodeproj -scheme NoteDrop \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -configuration Release CODE_SIGNING_ALLOWED=NO build | tail -n 40

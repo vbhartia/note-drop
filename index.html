@@ -47,6 +47,18 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 .top h1{margin:0;font-size:26px;line-height:1;font-weight:700;text-shadow:0 2px 0 var(--red2)}
 .ib{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:var(--red2);color:#fff;display:grid;place-items:center;cursor:pointer}
 .ib svg{width:24px;height:24px}
+.help{margin-left:auto;font-size:22px;font-weight:700;font-family:inherit}
+.topmic{flex:none;min-height:44px;padding:0 14px 0 12px;border:0;border-radius:22px;background:var(--yel);color:#1d1a17;font:inherit;font-weight:700;font-size:16px;display:flex;align-items:center;gap:6px;cursor:pointer;box-shadow:0 3px 0 #c79a00}
+.topmic svg{width:20px;height:20px}
+.topmic[aria-pressed=true]{background:#3ddc84;color:#0f2a1a;box-shadow:0 3px 0 #1e9a56}
+.topmic[aria-pressed=true]::before{content:"";width:8px;height:8px;border-radius:50%;background:#0f2a1a;animation:blink 1s infinite alternate}
+.tut{position:fixed;inset:0;z-index:30}.tut[hidden]{display:none}
+.spot{position:fixed;border-radius:20px;box-shadow:0 0 0 9999px #000000b8,0 0 0 4px var(--yel);transition:all .25s ease;pointer-events:none}
+.tcard{position:fixed;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 24px));background:#fff;color:#17151c;border-radius:20px;padding:16px 16px 12px;box-shadow:0 12px 40px #0008;transition:top .25s ease}
+.tcard b{display:block;font-size:22px;line-height:1.15;margin-bottom:6px}.tcard p{margin:0 0 12px;font-size:16px}
+.trow{display:flex;align-items:center;gap:8px}.trow span{flex:1;font-size:13px;color:#666}
+.trow button{min-height:44px;border:0;border-radius:22px;padding:0 16px;font:inherit;font-weight:700;background:#eee;color:#17151c;cursor:pointer}
+.trow .tnext{background:var(--red);color:#fff}.trow .tskip{background:none;text-decoration:underline;padding:0 4px;font-weight:600}
 .live{margin-left:auto;min-height:36px;padding:0 12px;border:0;border-radius:18px;background:#3ddc84;color:#0f2a1a;font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px;cursor:pointer}
 .live[hidden]{display:none}
 .live i{width:8px;height:8px;border-radius:50%;background:#0f2a1a;animation:blink 1s infinite alternate}
@@ -94,11 +106,13 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 <header class="top">
   <button class="ib" id="menuBtn" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <h1>Note Drop</h1>
-  <button class="live" id="live" hidden><i></i>Listening</button>
+  <button class="ib help" id="helpBtn" aria-label="How to play">?</button>
+  <button class="topmic" id="topMic" aria-pressed="false" aria-label="Listen to your piano"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="topMicTxt">Listen</span></button>
 </header>
 <div class="scrim" id="scrim" hidden></div>
 <nav class="drawer" id="drawer" aria-label="Menu">
   <div class="dh"><b>Menu</b><button class="ib" id="closeBtn" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <button class="chip" id="menuHelp" style="align-self:flex-start">How to play</button>
   <section><h3>Real piano</h3>
     <div class="row"><button class="mic" id="micBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">Listen<span class="lg"> to piano</span></span></button>
     <select class="sens" id="sens" aria-label="Mic sensitivity" hidden><option value="quiet">Quiet room</option><option value="normal" selected>Normal room</option><option value="noisy">Noisy room</option></select></div>
@@ -196,9 +210,14 @@ body.lessons .fp{display:none!important}
   <div class="piano"><div class="felt"></div><div class="keys" id="keys"></div></div>
 </div>
 
+<div class="tut" id="tut" hidden role="dialog" aria-modal="true" aria-labelledby="tTitle">
+  <div class="spot" id="spot"></div>
+  <div class="tcard" id="tcard"><b id="tTitle"></b><p id="tText"></p>
+    <div class="trow"><button class="tskip" id="tSkip">Skip</button><span id="tStep"></span><button id="tBack">Back</button><button class="tnext" id="tNext">Next</button></div></div>
+</div>
 <script>
 (function(){'use strict';
-const VERSION='v2.7';
+const VERSION='v2.8';
 function track(path,title){try{const g=window.goatcounter;if(g&&g.count)g.count({path:path,title:title||path,event:true})}catch(e){}}
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 {let t0=performance.now(),sent=false;const B=[[1,'0-1'],[3,'1-3'],[10,'3-10'],[20,'10-20'],[1e9,'20-plus']];
@@ -353,14 +372,14 @@ let stream=null;
 const NATIVE=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.nd);
 function native(cmd){try{window.webkit.messageHandlers.nd.postMessage({cmd:cmd})}catch(e){}}
 setSession(NATIVE?'play-and-record':'playback');
-function micUI(on){if(on&&!mic)track('mic/on','Listen to piano turned on');mic=on;$('sens').hidden=!on;$('live').hidden=!on;$('micBtn').setAttribute('aria-pressed',on?'true':'false');$('hear').hidden=!on;
+function micUI(on){if(on&&!mic)track('mic/on','Listen to piano turned on');mic=on;$('sens').hidden=!on;syncTop(on);$('micBtn').setAttribute('aria-pressed',on?'true':'false');$('hear').hidden=!on;
  if(on)$('micTxt').textContent='Listening';else $('micTxt').innerHTML='Listen<span class="lg"> to piano</span>'}
 window.ndMicState=function(st){if(st==='on'){hist=[];bg=[];micUI(true)}else{micUI(false);toast(st==='denied'?'Note Drop needs the microphone to hear your piano. Open Settings, then Note Drop, and turn on Microphone.':'Could not start the microphone. Tap Listen to try again.')}};
 window.ndFrames=function(fr){if(!mic||!fr)return;const t0=performance.now();for(let i=0;i<fr.length;i++)onFrame(fr[i][0],fr[i][1],fr[i][2],t0-(fr.length-1-i)*16.7)};
 function setSession(t){try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}}
 async function micOn(){
  if(NATIVE){if(mic){native('micStop');micUI(false)}else native('micStart');return}
- if(mic){mic=false;$('sens').hidden=true;$('live').hidden=true;$('micBtn').setAttribute('aria-pressed','false');$('micTxt').innerHTML='Listen<span class="lg"> to piano</span>';$('hear').hidden=true;
+ if(mic){mic=false;$('sens').hidden=true;syncTop(false);$('micBtn').setAttribute('aria-pressed','false');$('micTxt').innerHTML='Listen<span class="lg"> to piano</span>';$('hear').hidden=true;
   try{stream&&stream.getTracks().forEach(k=>k.stop())}catch(e){}stream=null;setSession('playback');return}
  if(location.hostname.endsWith('claude.ai')||window.top!==window){toast('The mic can\'t be used inside a Claude link. Open the game from its own web address to use your piano. Tapping the keys works here.');return}
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('This browser can\'t use the microphone. Try Safari or Chrome.');return}
@@ -373,7 +392,7 @@ async function micOn(){
   toast(err&&err.name==='NotAllowedError'?(ios?'Safari blocked the mic. Tap aA (or the page menu) in the address bar, then Website Settings, then set Microphone to Allow, and tap Listen again. Also check Settings, Apps, Safari, Microphone.':'The mic was blocked. Allow the microphone for this site in your browser settings, then tap Listen again.'):'Could not start the mic ('+(err&&err.name||'unknown')+'). Tap Listen to try again.');return}
  try{stream=s;if(ac){try{ac.close()}catch(e){}ac=null;master=null;unlocked=false}const a=audio();if(!a)throw 0;if(a.state!=='running'&&a.resume)await a.resume();
   an=a.createAnalyser();an.fftSize=2048;a.createMediaStreamSource(s).connect(an);buf=new Float32Array(an.fftSize);
-  mic=true;$('sens').hidden=false;$('live').hidden=false;$('micBtn').setAttribute('aria-pressed','true');$('micTxt').textContent='Listening';$('hear').hidden=false;
+  mic=true;$('sens').hidden=false;syncTop(true);$('micBtn').setAttribute('aria-pressed','true');$('micTxt').textContent='Listening';$('hear').hidden=false;
  }catch(e){toast('Could not start listening. Tap Listen to try again.')}
 }
 function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r=Math.sqrt(r/n);if(r<.004)return[-1,r,0];
@@ -511,7 +530,27 @@ $('sens').onchange=e=>{gate=SENS[e.target.value];try{localStorage.setItem('nd-se
 function openMenu(o){if(o)renderMap();$('drawer').classList.toggle('open',o);$('scrim').hidden=!o;$('menuBtn').setAttribute('aria-expanded',o);if(o)$('closeBtn').focus()}
 $('map').onclick=e=>{const b=e.target.closest('.mn');if(b&&!b.disabled){openMenu(false);startLesson(+b.dataset.i)}};
 $('vFall').onclick=()=>{setSheet(false);track('view/falling-notes','View: falling notes');openMenu(false)};$('vSheet').onclick=()=>{setSheet(true);track('view/sheet-music','View: sheet music');openMenu(false)};setSheet(sheet);
-$('menuBtn').onclick=()=>openMenu(true);$('closeBtn').onclick=()=>openMenu(false);$('scrim').onclick=()=>openMenu(false);$('live').onclick=()=>openMenu(true);
+$('menuBtn').onclick=()=>openMenu(true);$('closeBtn').onclick=()=>openMenu(false);$('scrim').onclick=()=>openMenu(false);$('topMic').onclick=()=>micOn();
+function syncTop(on){$('topMic').setAttribute('aria-pressed',on?'true':'false');$('topMicTxt').textContent=on?'Listening':'Listen'}
+const TUT=[
+ {el:'.stage',t:'Notes fall down here',x:'Each colorful note falls toward its circle. When it lands, play that key. Prefer real music notation? Switch to Sheet music in the menu.'},
+ {el:'.piano',t:'This is your piano',x:'Every key has a color and a letter that match the falling notes. Tap these keys, or play the same keys on a real piano. Middle C is the red one.'},
+ {el:'#topMic',t:'Play your real piano',x:'Tap Listen and set this device near your piano. Note Drop hears which key you play and tells you right away if it was right.'},
+ {el:'#menuBtn',t:'Everything else is in the menu',x:'Lessons, free play songs, sheet music, mic settings and printable color stickers for your keys.'},
+ {el:'.stage',t:'Start with lesson 1',x:'Lessons unlock one by one. Earn up to 3 stars on each and keep a daily streak going. Have fun!',last:true}];
+let ti=0;
+function tutShow(i){ti=i;const st=TUT[i],el=document.querySelector(st.el);if(!el)return;openMenu(false);$('tut').hidden=false;
+ const r=el.getBoundingClientRect(),pad=6,sp=$('spot');sp.style.left=(r.left-pad)+'px';sp.style.top=(r.top-pad)+'px';sp.style.width=(r.width+pad*2)+'px';sp.style.height=(r.height+pad*2)+'px';
+ $('tTitle').textContent=st.t;$('tText').textContent=st.x;$('tStep').textContent=(i+1)+' of '+TUT.length;$('tBack').hidden=i===0;$('tNext').textContent=st.last?"Let's play!":'Next';
+ const c=$('tcard'),ch=c.offsetHeight||190,below=r.bottom+14,above=r.top-14-ch;
+ c.style.top=(below+ch<innerHeight-8?below:above>8?above:Math.max(8,(innerHeight-ch)/2))+'px';$('tNext').focus();
+ if(i===0)track('tutorial/start','Tutorial started')}
+function tutEnd(done){$('tut').hidden=true;try{localStorage.setItem('nd-tut','1')}catch(e){}track(done?'tutorial/finished':'tutorial/skipped-at-'+(ti+1),done?'Tutorial finished':'Tutorial skipped')}
+$('tNext').onclick=()=>{if(TUT[ti].last)tutEnd(true);else tutShow(ti+1)};$('tBack').onclick=()=>tutShow(Math.max(0,ti-1));$('tSkip').onclick=()=>tutEnd(false);
+$('helpBtn').onclick=()=>tutShow(0);$('menuHelp').onclick=()=>tutShow(0);
+addEventListener('resize',()=>{if(!$('tut').hidden)tutShow(ti)});
+addEventListener('keydown',e=>{if(!$('tut').hidden&&e.key==='Escape')tutEnd(false)});
+{let seen=false;try{seen=localStorage.getItem('nd-tut')==='1'}catch(e){}if(!seen)setTimeout(()=>{if($('tut').hidden&&!run)tutShow(0)},700)}
 addEventListener('keydown',e=>{if(e.key==='Escape')openMenu(false)});
 ['vPath','vFree','mLearn','mWait','mBeat','go'].forEach(id=>$(id).addEventListener('click',()=>openMenu(false)));
 $('songs').addEventListener('click',e=>{if(e.target.closest('.chip'))openMenu(false)});

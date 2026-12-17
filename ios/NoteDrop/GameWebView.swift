@@ -98,12 +98,11 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         controller.present(animated: true)
     }
 
-    // Open outside links (none today) in Safari; everything bundled stays in the app.
+    // Kids Category: never leave the app. Bundled files load; any outside link
+    // (web, email, other apps) is blocked, so no parental gate is needed.
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-        if action.navigationType == .linkActivated, let url = action.request.url,
-           url.scheme == "http" || url.scheme == "https" {
-            UIApplication.shared.open(url)
+        if let url = action.request.url, url.scheme != "file", url.scheme != "about" {
             decisionHandler(.cancel)
             return
         }

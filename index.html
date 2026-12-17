@@ -23,8 +23,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Note Drop">
 <meta name="claude:search" content="A dance-pad style piano game for kids: colorful notes with little faces fall down eight lanes, and the player hits the matching piano key as each one lands. It can listen through the microphone to a real piano to check the right note was played, or the player can tap the on-screen keyboard. Includes easy children's songs, a practice mode that waits for each note, stars and combos.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Noto+Music&display=swap" rel="stylesheet">
+<link href="fonts/fonts.css" rel="stylesheet">
 <style>
 :root{--red:#e63b2e;--red2:#c42d21;--yel:#ffd23f;--stage:#17151c;--ink:#1d1a17}
 @supports (color:light-dark(red,red)){:root{color-scheme:light dark;--red:light-dark(#e63b2e,#a8261c);--red2:light-dark(#c42d21,#7e1b13);--ink:light-dark(#1d1a17,#f6efe6)}}
@@ -217,7 +216,7 @@ body.lessons .fp{display:none!important}
 </div>
 <script>
 (function(){'use strict';
-const VERSION='v2.9.3';
+const VERSION='v2.9.4';
 function track(path,title){try{const g=window.goatcounter;if(g&&g.count)g.count({path:path,title:title||path,event:true})}catch(e){}}
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 {let t0=performance.now(),sent=false;const B=[[1,'0-1'],[3,'1-3'],[10,'3-10'],[20,'10-20'],[1e9,'20-plus']];

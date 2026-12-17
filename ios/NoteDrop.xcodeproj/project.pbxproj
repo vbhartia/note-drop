@@ -144,7 +144,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/web\"\nmkdir -p \"$DEST\"\ncd \"${SRCROOT}/..\"\ncp index.html stickers.html privacy.html favicon.png apple-touch-icon.png icon-512.png og-image.png \"$DEST/\"\n";
+			shellScript = "set -e\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/web\"\nmkdir -p \"$DEST\"\ncd \"${SRCROOT}/..\"\ncp index.html stickers.html privacy.html favicon.png apple-touch-icon.png icon-512.png og-image.png \"$DEST/\"\nmkdir -p \"$DEST/fonts\"\ncp fonts/* \"$DEST/fonts/\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

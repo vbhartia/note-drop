@@ -43,5 +43,10 @@ ul{padding-left:22px}
 <h2>Contact</h2>
 <p>Questions? Email Varun Bhartia at <a href="mailto:varun.bhartia@gmail.com">varun.bhartia@gmail.com</a>.</p>
 </main>
+<script>
+if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.nd){
+  document.querySelectorAll('a[href^="http"],a[href^="mailto"]').forEach(function(a){var t=document.createElement('span');t.textContent=a.textContent;t.style.fontWeight='600';a.replaceWith(t)});
+}
+</script>
 </body>
 </html>

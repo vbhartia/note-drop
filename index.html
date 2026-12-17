@@ -130,7 +130,7 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
   <section class="foot">
     <a href="stickers.html">Print color stickers for your piano keys</a>
     <p>On a computer: A S D F G H J K for white keys, W E T Y U for black keys. Songs are traditional tunes.</p>
-    <p>Privacy: we count visits and lessons anonymously. No cookies, no accounts, nothing that identifies your child. Mic sound stays on this device.</p>
+    <p id="privNote">Privacy: we count visits and lessons anonymously. No cookies, no accounts, nothing that identifies your child. Mic sound stays on this device. <a href="privacy.html" style="color:inherit">Privacy policy</a></p>
     <span class="ver" id="ver"></span>
   </section>
 </nav>
@@ -217,7 +217,7 @@ body.lessons .fp{display:none!important}
 </div>
 <script>
 (function(){'use strict';
-const VERSION='v2.9';
+const VERSION='v2.9.1';
 function track(path,title){try{const g=window.goatcounter;if(g&&g.count)g.count({path:path,title:title||path,event:true})}catch(e){}}
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 {let t0=performance.now(),sent=false;const B=[[1,'0-1'],[3,'1-3'],[10,'3-10'],[20,'10-20'],[1e9,'20-plus']];
@@ -372,6 +372,7 @@ let stream=null;
 const NATIVE=!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.nd);
 function native(cmd){try{window.webkit.messageHandlers.nd.postMessage({cmd:cmd})}catch(e){}}
 setSession(NATIVE?'play-and-record':'playback');
+if(NATIVE){const pn=$('privNote');if(pn)pn.innerHTML='Privacy: this app collects no data. No accounts, no ads, no tracking. Mic sound stays on this device. <a href="privacy.html" style="color:inherit">Privacy policy</a>'}
 function micUI(on){if(on&&!mic)track('mic/on','Listen to piano turned on');mic=on;$('sens').hidden=!on;syncTop(on);$('micBtn').setAttribute('aria-pressed',on?'true':'false');$('hear').hidden=!on;
  if(on)$('micTxt').textContent='Listening';else $('micTxt').innerHTML='Listen<span class="lg"> to piano</span>'}
 window.ndMicState=function(st){if(st==='on'){hist=[];bg=[];micUI(true)}else{micUI(false);toast(st==='denied'?'Note Drop needs the microphone to hear your piano. Open Settings, then Note Drop, and turn on Microphone.':'Could not start the microphone. Tap Listen to try again.')}};

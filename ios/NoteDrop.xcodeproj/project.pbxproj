@@ -144,7 +144,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/web\"\nmkdir -p \"$DEST\"\ncd \"${SRCROOT}/..\"\ncp index.html stickers.html favicon.png apple-touch-icon.png icon-512.png og-image.png \"$DEST/\"\n";
+			shellScript = "set -e\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/web\"\nmkdir -p \"$DEST\"\ncd \"${SRCROOT}/..\"\ncp index.html stickers.html privacy.html favicon.png apple-touch-icon.png icon-512.png og-image.png \"$DEST/\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -211,6 +211,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = NoteDrop/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Note Drop";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Note Drop listens to your piano to check which note you played. Sound is analyzed on this device and never saved or sent anywhere.";
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;
@@ -245,6 +246,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = NoteDrop/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Note Drop";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Note Drop listens to your piano to check which note you played. Sound is analyzed on this device and never saved or sent anywhere.";
 				INFOPLIST_KEY_UIStatusBarStyle = UIStatusBarStyleLightContent;

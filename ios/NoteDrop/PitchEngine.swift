@@ -88,7 +88,7 @@ final class PitchEngine {
         }
         var full: Float = 0
         vDSP_rmsqv(linear, 1, &full, vDSP_Length(n))
-        if full < 0.004 { return [-1, 0, level] }
+        if full < 0.002 { return [-1, 0, level] }
 
         let lo = Int(sampleRate / maxHz)
         let hi = min(Int((sampleRate / minHz).rounded(.up)) + 2, n / 2)

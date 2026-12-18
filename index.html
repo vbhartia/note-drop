@@ -60,6 +60,11 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 .tk.on{background:var(--c);transform:scale(1.18);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}.tk.ok{background:var(--c)}.tk.skip{opacity:.35}
 .tnbig{font-size:44px;font-weight:700;line-height:1.1;margin:4px 0}.tnhear{min-height:22px;font-size:15px;color:#6a6478;margin-bottom:12px}
 .tnrow{display:flex;gap:8px;justify-content:center}.tnrow[hidden]{display:none}.chip.ghost{background:#eee9f7;color:#3a2f5c}
+.tnmeter{position:relative;height:10px;border-radius:5px;background:#eee9f7;margin:0 auto 14px;max-width:300px;overflow:hidden}.tnmeter i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:5px;transition:width .08s}.tnmeter u{position:absolute;left:40%;top:-2px;bottom:-2px;width:2px;background:#3a2f5c}.tnmeter[hidden],.tgrid[hidden],.tnkeys[hidden]{display:none}
+.tgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 12px}
+.tg{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 14%,#fff);border-radius:12px;padding:6px 2px;color:#17151c;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:58px}
+.tg b{font-size:18px;line-height:1}.tg b small{font-size:10px;margin-left:2px}.tg span{font-size:11px;color:#4a4458}.tg em{font-style:normal;font-size:10px;font-weight:700;color:#c2185b}.tg.off span{color:#b45309;font-weight:700}.tg.none{opacity:.55}
+.drawer .tg{background:#ffffff14;color:#fff}.drawer .tg span{color:#e3dbff}.drawer .tg.off span{color:#ffd23f}
 .lnk{background:none;border:0;color:inherit;text-decoration:underline;font:inherit;padding:0;cursor:pointer}.tut[hidden]{display:none}
 .spot{position:fixed;border-radius:20px;box-shadow:0 0 0 9999px #000000b8,0 0 0 4px var(--yel);transition:all .25s ease;pointer-events:none}
 .tcard{position:fixed;left:50%;transform:translateX(-50%);width:min(380px,calc(100vw - 24px));background:#fff;color:#17151c;border-radius:20px;padding:16px 16px 12px;box-shadow:0 12px 40px #0008;transition:top .25s ease}
@@ -123,10 +128,13 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
   <button class="chip" id="menuHelp" style="align-self:flex-start">How to play</button>
   <section><h3>Real piano</h3>
     <div class="row"><button class="mic" id="micBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">Listen<span class="lg"> to piano</span></span></button>
-    <select class="sens" id="sens" aria-label="Mic sensitivity" hidden><option value="quiet">Quiet room</option><option value="normal" selected>Normal room</option><option value="noisy">Noisy room</option></select></div>
+    <select class="sens" id="sens" aria-label="Mic sensitivity" hidden><option value="quiet">Quiet room</option><option value="normal" selected>Normal room</option><option value="noisy">Noisy room</option><option value="tuned" disabled>Tuned to my piano</option></select></div>
     <p class="tip">Put this device near the keys. The app hears which note you play, from middle C and up.</p>
-    <button class="chip" id="tuneBtn" style="margin-top:10px">Tune to my piano</button>
-    <p class="tip" id="tuneSum"></p></section>
+</section>
+  <section><h3>Mic tuning</h3>
+    <p class="tip" id="tuneSum" style="margin-top:0"></p>
+    <div class="tgrid" id="tuneGrid" hidden></div>
+    <div class="row" style="margin-top:10px"><button class="chip" id="tuneBtn">Tune to my piano</button><button class="chip ghost" id="tuneReset" hidden>Reset</button></div></section>
   <section><h3>Play</h3><div class="seg" role="group" aria-label="View"><button id="vPath" aria-pressed="true">Lessons</button><button id="vFree" aria-pressed="false">Free play</button></div></section>
   <section><h3>Show notes as</h3><div class="seg" role="group" aria-label="Note view"><button id="vFall" aria-pressed="true">Falling notes</button><button id="vSheet" aria-pressed="false">Sheet music</button></div></section>
   <section class="lp"><h3 id="mapSum">Your lessons</h3><div class="map" id="map"></div></section>
@@ -226,8 +234,10 @@ body.lessons .fp{display:none!important}
  <div class="tnkeys" id="tnKeys"></div>
  <div class="tnbig" id="tnBig">C</div>
  <div class="tnhear" id="tnHear"></div>
+ <div class="tnmeter" id="tnMeter" aria-hidden="true"><i id="tnBar"></i><u></u></div>
+ <div class="tgrid" id="tnRes" hidden></div>
  <div class="tnrow" id="tnPlay"><button class="chip ghost" id="tnSkip">Skip this key</button><button class="chip" id="tnCancel">Cancel</button></div>
- <div class="tnrow" id="tnDone" hidden><button class="chip" id="tnOk">Done</button></div>
+ <div class="tnrow" id="tnDone" hidden><button class="chip ghost" id="tnAgain">Tune all again</button><button class="chip" id="tnOk">Done</button></div>
 </div></div>
 <div class="tut" id="tut" hidden role="dialog" aria-modal="true" aria-labelledby="tuTitle">
   <div class="spot" id="spot"></div>
@@ -236,7 +246,7 @@ body.lessons .fp{display:none!important}
 </div>
 <script>
 (function(){'use strict';
-const VERSION='v2.10';
+const VERSION='v2.11';
 function track(path,title){try{const g=window.goatcounter;if(g&&g.count)g.count({path:path,title:title||path,event:true})}catch(e){}}
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 {let t0=performance.now(),sent=false;const B=[[1,'0-1'],[3,'1-3'],[10,'3-10'],[20,'10-20'],[1e9,'20-plus']];
@@ -416,7 +426,7 @@ async function micOn(){
   mic=true;$('sens').hidden=false;syncTop(true);$('micBtn').setAttribute('aria-pressed','true');$('micTxt').textContent='Listening';$('hear').hidden=false;
  }catch(e){toast('Could not start listening. Tap Listen to try again.')}
 }
-function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r=Math.sqrt(r/n);if(r<.004)return[-1,r,0];
+function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r=Math.sqrt(r/n);if(r<.002)return[-1,r,0];
  const lo=Math.floor(sr/FMAX),hi=Math.min(Math.ceil(sr/FMIN)+2,n>>1),m=n-hi,c=new Float32Array(hi+1);
  for(let i=0;i<=hi;i++){let s=0;for(let j=0;j<m;j++)s+=b[j]*b[j+i];c[i]=s}
  let d=1;while(d<hi&&c[d]>c[d+1])d++;let mx=-1,p=-1;for(let i=Math.max(d,lo);i<hi;i++)if(c[i]>mx){mx=c[i];p=i}
@@ -427,7 +437,8 @@ function pitch(b,sr){const n=b.length;let r=0;for(let i=0;i<n;i++)r+=b[i]*b[i];r
 const FMIN=240,FMAX=1100,CLARITY=.9,STEADY=.3,NEED=8,NEED_WRONG=12,SENS={quiet:.005,normal:.01,noisy:.025};
 let gate=SENS.normal;try{gate=SENS[localStorage.getItem('nd-sens')]||gate}catch(e){}
 let TUNE=null;try{TUNE=JSON.parse(localStorage.getItem('nd-tune')||'null')}catch(e){}
-if(TUNE&&TUNE.gate)gate=Math.min(gate,TUNE.gate);
+if(TUNE&&!TUNE.got)TUNE=null;
+try{if(localStorage.getItem('nd-sens')==='tuned'&&TUNE&&TUNE.gate)gate=TUNE.gate}catch(e){}
 function offOf(pc){if(!TUNE||!TUNE.off)return 0;const v=TUNE.off[pc];return v==null?(TUNE.base||0):v}
 // nearest key, allowing for how this piano is actually tuned (learned in "Tune to my piano")
 function classify(m){let best=0,bd=99;for(let pc=0;pc<12;pc++){let d=((m-(pc+offOf(pc)/100))%12+12)%12;if(d>6)d-=12;d=Math.abs(d);if(d<bd){bd=d;best=pc}}return best}
@@ -578,47 +589,66 @@ const setMode=m=>{mode=m;$('path').hidden=true;$('msgBody').hidden=false;$('back
  $('mTitle').textContent=m==='learn'?'Learn the keys':m==='wait'?'Practice mode':'Beat mode';$('mStars').hidden=true;
  $('mText').textContent=m==='learn'?'One note at a time, no rush. Hear it, then find it on the piano. Start with C D E and unlock more keys as you go.':m==='wait'?'The notes wait for you. Take your time and find each key.':'The notes keep moving. Hit them right on the circles for a Perfect!';$('go2').textContent='Play!';$('msg').hidden=false};
 $('mLearn').onclick=()=>setMode('learn');$('mWait').onclick=()=>setMode('wait');$('mBeat').onclick=()=>setMode('beat');
-{let k='normal';try{k=localStorage.getItem('nd-sens')||k}catch(e){}$('sens').value=SENS[k]?k:'normal'}
-$('sens').onchange=e=>{gate=SENS[e.target.value];if(TUNE&&TUNE.gate){delete TUNE.gate;saveTune()}try{localStorage.setItem('nd-sens',e.target.value)}catch(_){}};
-/* Tune to my piano: play C D E F G A B C once; learn each key's real pitch and loudness */
+{let k='normal';try{k=localStorage.getItem('nd-sens')||k}catch(e){}$('sens').value=SENS[k]||(k==='tuned'&&TUNE&&TUNE.gate)?k:'normal'}
+$('sens').onchange=e=>{setGate();try{localStorage.setItem('nd-sens',e.target.value)}catch(_){}};
+/* Mic tuning: measure the room, then play C D E F G A B C once.
+   Learns each key's real pitch and loudness and sets the listening level between room noise and the softest key. */
 const TK=[0,2,4,5,7,9,11,0];let tuning=null;
 function saveTune(){try{TUNE?localStorage.setItem('nd-tune',JSON.stringify(TUNE)):localStorage.removeItem('nd-tune')}catch(e){}tuneSum()}
-function tuneSum(){const el=$('tuneSum');if(!el)return;if(TUNE&&TUNE.at){el.innerHTML='Tuned to your piano on '+TUNE.at+'. <button class="lnk" id="tuneReset">Reset</button>';$('tuneReset').onclick=()=>{TUNE=null;gate=SENS[$('sens').value]||SENS.normal;saveTune();toast('Tuning reset')}}else el.textContent='Missing some keys? Tune Note Drop to your piano.'}
-function tuneKeys(){const T=tuning;$('tnKeys').innerHTML=NOTES.map((n,i)=>'<span class="tk'+(i===T.i?' on':i<T.i?(T.got[i]==null?' skip':' ok'):'')+'" style="--c:'+COL[i]+'">'+(i<T.i&&T.got[i]!=null?'✓':n)+'</span>').join('');
- if(T.i<8){$('tnBig').textContent=NOTES[T.i]+(T.i===7?' (the next C up)':'');$('tnBig').style.color=COL[T.i]}}
-function openTune(){openMenu(false);tuning={i:0,got:[],pk:[],c:[],hist:[],on:-1e9,peak:0};$('tune').hidden=false;$('tnDone').hidden=true;$('tnPlay').hidden=false;
- $('tnText').textContent='Play each key once, firmly, when it lights up. Use the keys around middle C.';tuneKeys();
- $('tnHear').textContent=mic?'Listening…':'Turning on the mic…';if(!mic)micOn();track('tune/start','Tune to piano started')}
+function derive(T){const got=T.got||[],off=Array(12).fill(null);
+ const cs=[got[0],got[7]].filter(v=>v!=null);if(cs.length)off[0]=Math.round(cs.reduce((a,b)=>a+b,0)/cs.length);
+ for(let i=1;i<7;i++)if(got[i]!=null)off[TK[i]]=got[i];
+ const have=off.filter(v=>v!=null);T.base=have.length?have.slice().sort((a,b)=>a-b)[have.length>>1]:0;
+ for(const k of[1,3,6,8,10]){const n=[off[k-1],off[k+1]].filter(v=>v!=null);off[k]=n.length?Math.round(n.reduce((x,y)=>x+y,0)/n.length):null}
+ T.off=off;const pks=(T.pk||[]).filter(v=>v>0),soft=pks.length?Math.min.apply(null,pks):0,room=T.room||0;
+ if(soft){T.gate=Math.max(Math.min(soft*.35,SENS.normal),room*2.5,.002);T.quiet=soft*.35<room*2.5}else{T.gate=null;T.quiet=false}}
+function useTuned(){return $('sens').value==='tuned'&&TUNE&&TUNE.gate}
+function setGate(){gate=useTuned()?TUNE.gate:(SENS[$('sens').value]||SENS.normal)}
+function keyInfo(i){const T=TUNE||{},c=(T.got||[])[i],pk=(T.pk||[])[i];
+ if(c==null)return['not tuned',''];const t=Math.abs(c)<12?'in tune':Math.abs(c)+'¢ '+(c<0?'flat':'sharp');
+ const loud=pk&&T.gate?(pk<T.gate*1.6?'soft':'good'):'';return[t,loud]}
+function grid(el,click){el.innerHTML=NOTES.map((n,i)=>{const k=keyInfo(i);return'<button class="tg'+(k[0]==='in tune'?' okk':k[0]==='not tuned'?' none':' off')+'" data-i="'+i+'" style="--c:'+COL[i]+'"><b>'+n+(i===7?'<small>high</small>':'')+'</b><span>'+k[0]+'</span>'+(k[1]==='soft'?'<em>soft</em>':'')+'</button>'}).join('');
+ el.querySelectorAll('button').forEach(b=>b.onclick=()=>click(+b.dataset.i))}
+function tuneSum(){const el=$('tuneSum');if(!el)return;const g=$('tuneGrid');
+ if(TUNE&&TUNE.got){el.innerHTML='Tuned on '+TUNE.at+'. Tap a key to tune it again.'+(TUNE.quiet?' <b>Your piano is quiet for this room. Move the device closer to the keys.</b>':'');g.hidden=false;grid(g,i=>openTune(i));$('tuneBtn').textContent='Tune again';$('tuneReset').hidden=false}
+ else{el.textContent='Missing notes? Tune Note Drop to your piano: it checks the room, then learns how loud each key is and how it sounds.';g.hidden=true;$('tuneBtn').textContent='Tune to my piano';$('tuneReset').hidden=true}
+ const o=$('sens').querySelector('option[value=tuned]');if(o)o.disabled=!(TUNE&&TUNE.gate)}
+function phase(p){const T=tuning;T.ph=p;T.c=[];T.t0=null;
+ $('tnPlay').hidden=p==='done';$('tnDone').hidden=p!=='done';$('tnRes').hidden=p!=='done';$('tnKeys').hidden=p==='done';$('tnMeter').hidden=p==='done';
+ if(p==='room'){$('tnBig').textContent='Shh…';$('tnBig').style.color='#6a6478';$('tnText').textContent='Stay quiet for 2 seconds while Note Drop measures the room.';$('tnHear').textContent=mic?'Listening to the room…':'Turning on the mic…'}
+ if(p==='keys'){$('tnText').textContent=T.single!=null?'Play this key once, firmly.':'Play each key once, firmly, when it lights up. Use the keys from middle C up.';$('tnHear').textContent='';tuneKeys()}
+ if(p==='done')tuneDone()}
+function tuneKeys(){const T=tuning;$('tnKeys').innerHTML=NOTES.map((n,i)=>'<span class="tk'+(i===T.i?' on':T.single==null&&i<T.i?(T.got[i]==null?' skip':' ok'):'')+'" style="--c:'+COL[i]+'">'+(T.single==null&&i<T.i&&T.got[i]!=null?'✓':n)+'</span>').join('');
+ $('tnBig').textContent='Play '+NOTES[T.i]+(T.i===7?' (high)':'');$('tnBig').style.color=COL[T.i]}
+function openTune(single){openMenu(false);const prev=TUNE&&TUNE.got?TUNE:null;
+ tuning={i:single!=null?single:0,single:single!=null?single:null,got:prev?prev.got.slice():[],pk:prev?prev.pk.slice():[],room:prev?prev.room:0,rs:[],c:[],hist:[],on:-1e9,peak:0};
+ $('tune').hidden=false;phase(single!=null?'keys':'room');if(!mic)micOn();track('tune/'+(single!=null?'key':'start'),'Mic tuning')}
 function closeTune(){tuning=null;$('tune').hidden=true}
-function tuneNext(){const T=tuning;T.i++;T.c=[];tuneKeys();if(T.i>=8)tuneFinish()}
-function tuneFrame(f,cl,r,t){const T=tuning;if(T.i>=8)return;
+function tuneNext(){const T=tuning;if(T.single!=null){phase('done');return}T.i++;T.c=[];if(T.i>=8)phase('done');else tuneKeys()}
+function meter(r){const g=tuning&&tuning.ph==='room'?gate:gate;$('tnBar').style.width=Math.min(100,r/(g*2.5)*100)+'%';$('tnBar').style.background=r>g?'#3ddc84':'#b9b2c8'}
+function tuneFrame(f,cl,r,t){const T=tuning;meter(r);if(T.ph==='done')return;
+ if(T.ph==='room'){if(T.t0==null)T.t0=t;T.rs.push(r);$('tnHear').textContent='Listening to the room…';
+  if(t-T.t0>2000){const a=T.rs.slice().sort((x,y)=>x-y);T.room=a[Math.floor(a.length*.8)]||0;phase('keys')}return}
  const prev=T.hist.length?T.hist[T.hist.length-1]:1;T.hist.push(r);if(T.hist.length>6)T.hist.shift();
- if(r>Math.max(gate*.5,.003)&&r>prev*1.6&&t-T.on>250){T.on=t;T.c=[];T.peak=r}
+ if(r>Math.max((T.room||0)*2,.002)&&r>prev*1.6&&t-T.on>250){T.on=t;T.c=[];T.peak=r}
  if(t-T.on>800)return;T.peak=Math.max(T.peak,r);
  if(f<FMIN||f>FMAX||cl<.8)return;
  const m=69+12*Math.log2(f/440);T.c.push(m);
- {const nn=Math.round(m),ct=Math.round((m-nn)*100);$('tnHear').textContent='Hearing '+PCN[((nn%12)+12)%12]+(ct?' ('+(ct>0?'+':'')+ct+' cents)':'')}
+ {const nn=Math.round(m),ct=Math.round((m-nn)*100);$('tnHear').textContent='Hearing '+PCN[((nn%12)+12)%12]+(ct?' ('+(ct>0?'+':'')+ct+'¢)':'')}
  if(T.c.length<6)return;const u=T.c.slice(-6).sort((a,b)=>a-b);if(u[5]-u[0]>.4)return;
  const med=u[3];let d=((med-TK[T.i])%12+12)%12;if(d>6)d-=12;T.on=-1e9;
  if(Math.abs(d)>.8){const nn=Math.round(med);$('tnHear').textContent='That sounded like '+PCN[((nn%12)+12)%12]+'. Try '+NOTES[T.i]+' again.';return}
  T.got[T.i]=Math.round(d*100);T.pk[T.i]=T.peak;tuneNext()}
-function tuneFinish(){const T=tuning,off=Array(12).fill(null),got=T.got;
- const cs=[got[0],got[7]].filter(v=>v!=null);if(cs.length)off[0]=Math.round(cs.reduce((a,b)=>a+b,0)/cs.length);
- for(let i=1;i<7;i++)if(got[i]!=null)off[TK[i]]=got[i];
- const have=off.filter(v=>v!=null);if(!have.length){$('tnHear').textContent='No keys were heard. Check the mic and try again.';$('tnPlay').hidden=true;$('tnDone').hidden=false;return}
- const base=have.slice().sort((a,b)=>a-b)[have.length>>1];
- for(const k of[1,3,6,8,10]){const a=off[k-1],b=off[k+1];const n=[a,b].filter(v=>v!=null);off[k]=n.length?Math.round(n.reduce((x,y)=>x+y,0)/n.length):null}
- const pks=T.pk.filter(v=>v>0),minPk=pks.length?Math.min.apply(null,pks):0;
- TUNE={off,base,at:new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})};
- if(minPk&&minPk<gate*1.8){TUNE.gate=Math.max(.003,minPk/2.2);gate=Math.min(gate,TUNE.gate)}
- saveTune();track('tune/done','Tune to piano finished');
- const far=[];for(let i=0;i<8;i++)if(got[i]!=null&&Math.abs(got[i])>=20)far.push(NOTES[i]+' is '+Math.abs(got[i])+' cents '+(got[i]<0?'flat':'sharp'));
- const miss=NOTES.filter((n,i)=>got[i]==null);
+function tuneDone(){const T=tuning;
+ if(!T.got.some(v=>v!=null)){$('tnBig').textContent='No keys heard';$('tnBig').style.color='#e63b2e';$('tnText').textContent='Check that the microphone is allowed and the device is close to the piano, then try again.';$('tnRes').innerHTML='';return}
+ TUNE={got:T.got,pk:T.pk,room:T.room,at:new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'})};derive(TUNE);
+ if(TUNE.gate){$('sens').value='tuned';try{localStorage.setItem('nd-sens','tuned')}catch(e){}}setGate();saveTune();track('tune/done','Mic tuning finished');
  $('tnBig').textContent='All set!';$('tnBig').style.color='#3ddc84';
- $('tnText').textContent='Note Drop now knows how your piano sounds.'+(far.length?' Out of tune: '+far.join(', ')+'.':' Your piano is nicely in tune.')+(miss.length?' Skipped: '+miss.join(', ')+'.':'')+(TUNE.gate?' It also listens for softer playing now.':'');
- $('tnHear').textContent='';$('tnPlay').hidden=true;$('tnDone').hidden=false}
-$('tuneBtn').onclick=openTune;$('tnCancel').onclick=closeTune;$('tnOk').onclick=closeTune;
-$('tnSkip').onclick=()=>{if(!tuning)return;tuning.got[tuning.i]=null;tuneNext()};
+ $('tnText').textContent='Note Drop will use these settings for your piano. Tap any key to tune it again.'+(TUNE.quiet?' Your piano is quiet for this room: move the device closer to the keys.':'');
+ $('tnHear').textContent='';grid($('tnRes'),i=>{tuning.single=i;tuning.i=i;phase('keys')})}
+$('tuneBtn').onclick=()=>openTune();$('tnCancel').onclick=closeTune;$('tnOk').onclick=closeTune;$('tnAgain').onclick=()=>{closeTune();openTune()};
+$('tuneReset').onclick=()=>{TUNE=null;if($('sens').value==='tuned')$('sens').value='normal';try{localStorage.setItem('nd-sens',$('sens').value)}catch(e){}setGate();saveTune();toast('Mic tuning reset')};
+$('tnSkip').onclick=()=>{if(!tuning||tuning.ph!=='keys')return;if(tuning.single!=null){phase('done');return}tuning.got[tuning.i]=null;tuning.pk[tuning.i]=null;tuneNext()};
 tuneSum();
 /* keep the screen awake while Note Drop is open */
 let wl=null;async function wake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}

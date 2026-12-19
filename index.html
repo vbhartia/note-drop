@@ -289,7 +289,7 @@ body.lessons .fp{display:none!important}
 </div>
 <script>
 (function(){'use strict';
-const VERSION='v2.12';
+const VERSION='v2.13';
 function track(path,title){try{const g=window.goatcounter;if(g&&g.count)g.count({path:path,title:title||path,event:true})}catch(e){}}
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 {let t0=performance.now(),sent=false;const B=[[1,'0-1'],[3,'1-3'],[10,'3-10'],[20,'10-20'],[1e9,'20-plus']];
@@ -313,7 +313,8 @@ const SONGS=[
  {n:'When the Saints',bpm:120,s:'C E F G:4 C E F G:4 C E F G:2 E:2 C:2 E:2 D:4 E E D C:3 C E:2 G:2 G F:3 E F G:2 E:2 C:2 D:2 C:4'},
  {n:'Itsy Bitsy Spider',bpm:100,s:'C C C D E:1.5 E:.5 E D C D E C:3 E:1.5 E:.5 F G:3 G:1.5 F:.5 E F G E:3 C:1.5 C:.5 D E:1.5 E:.5 E D C D E C:2'},
  {n:'Au Clair de la Lune',bpm:96,s:'C C C D E:2 D:2 C E D D C:4 C C C D E:2 D:2 C E D D C:4'},
- {n:'Brahms Lullaby',bpm:90,s:'E:.5 E:.5 G:3 E:.5 E:.5 G:3 E:.5 G:.5 C+:2 B:1.5 A:.5 A:2 G:2 D:.5 E:.5 F:2 D D:.5 E:.5 F:3 D:.5 F:.5 B:.5 A:.5 G:2 B:2 C+:4'}
+ {n:'Brahms Lullaby',bpm:90,s:'E:.5 E:.5 G:3 E:.5 E:.5 G:3 E:.5 G:.5 C+:2 B:1.5 A:.5 A:2 G:2 D:.5 E:.5 F:2 D D:.5 E:.5 F:3 D:.5 F:.5 B:.5 A:.5 G:2 B:2 C+:4'},
+ {n:'We Wish You a Merry Christmas',bpm:116,s:'C F F:.5 G:.5 F:.5 E:.5 D D D G G:.5 A:.5 G:.5 F:.5 E C C A A:.5 C+:.5 A:.5 G:.5 F D C:.5 C:.5 D G E F:3'}
 ];
 const parse=s=>{let t=3;return s.split(' ').map(x=>{const[m,d]=x.split(':');const b=+(d||1);const lane=m==='C+'?7:NOTES.indexOf(m);const o={lane,t,d:b,done:0};t+=b;return o})};
 

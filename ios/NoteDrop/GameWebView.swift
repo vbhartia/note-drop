@@ -71,6 +71,8 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             }
         case "micStop":
             pitch.stop()
+        case "highPass":
+            pitch.highPass = (body["on"] as? Bool) ?? false
         case "print":
             printPage()
         default:

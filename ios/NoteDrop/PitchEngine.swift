@@ -19,6 +19,35 @@ final class PitchEngine {
     private let minHz: Float = 240
     private let maxHz: Float = 1100
 
+    /// Turned on by the page while the backing band plays: cuts everything below the piano's
+    /// range (two 240 Hz high-pass stages) so the band's low chords don't drown out the notes.
+    var highPass = false
+    private var hp: (b0: Float, b1: Float, b2: Float, a1: Float, a2: Float) = (1, 0, 0, 0, 0)
+    private var hpState = [Float](repeating: 0, count: 8)
+
+    private func setupHighPass(sampleRate: Float) {
+        let w = 2 * Float.pi * 240 / sampleRate
+        let alpha = sin(w) / (2 * 0.707)
+        let c = cos(w)
+        let a0 = 1 + alpha
+        hp = ((1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, -2 * c / a0, (1 - alpha) / a0)
+        hpState = [Float](repeating: 0, count: 8)
+    }
+
+    private func filtered(_ x: Float) -> Float {
+        var v = x
+        for stage in 0..<2 {
+            let o = stage * 4
+            let y = hp.b0 * v + hp.b1 * hpState[o] + hp.b2 * hpState[o + 1] - hp.a1 * hpState[o + 2] - hp.a2 * hpState[o + 3]
+            hpState[o + 1] = hpState[o]
+            hpState[o] = v
+            hpState[o + 3] = hpState[o + 2]
+            hpState[o + 2] = y
+            v = y
+        }
+        return v
+    }
+
     func start(_ done: @escaping (String) -> Void) {
         AVAudioSession.sharedInstance().requestRecordPermission { granted in
             DispatchQueue.main.async {
@@ -57,12 +86,13 @@ final class PitchEngine {
         }
         let sampleRate = Float(format.sampleRate)
         let hop = max(256, Int(sampleRate / 60))
+        setupHighPass(sampleRate: sampleRate)
         input.removeTap(onBus: 0)
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { [weak self] buffer, _ in
             guard let self, let samples = buffer.floatChannelData?[0] else { return }
             var frames: [[Float]] = []
             for i in 0..<Int(buffer.frameLength) {
-                self.ring[self.writeIndex] = samples[i]
+                self.ring[self.writeIndex] = self.highPass ? self.filtered(samples[i]) : samples[i]
                 self.writeIndex = (self.writeIndex + 1) % self.windowSize
                 self.sinceHop += 1
                 if self.sinceHop >= hop {

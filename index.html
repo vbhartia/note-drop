@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Note Drop</title>
-<meta name="description" content="A free piano game for kids. Catch the falling notes, learn every key, and play songs on a real piano. It listens and checks each note.">
+<title>Note Drop: Learn Piano</title>
+<meta name="description" content="Note Drop teaches kids piano on a real keyboard: where every key is, note names, rhythm and reading sheet music. It listens to each note and helps right away. Free, no ads.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Note Drop">
 <meta property="og:url" content="https://vbhartia.github.io/note-drop/">
-<meta property="og:title" content="Note Drop: a piano game for kids">
-<meta property="og:description" content="Catch the falling notes, learn every key, and play songs on a real piano. It listens and checks each note.">
+<meta property="og:title" content="Note Drop: learn piano on a real keyboard">
+<meta property="og:description" content="Kids learn every key, play real songs and start reading sheet music. Note Drop listens to each note and helps right away.">
 <meta property="og:image" content="https://vbhartia.github.io/note-drop/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Note Drop: colorful notes with faces falling onto a piano keyboard">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Note Drop: a piano game for kids">
-<meta name="twitter:description" content="Catch the falling notes, learn every key, and play songs on a real piano.">
+<meta name="twitter:title" content="Note Drop: learn piano on a real keyboard">
+<meta name="twitter:description" content="Kids learn every key, play real songs and start reading sheet music.">
 <meta name="twitter:image" content="https://vbhartia.github.io/note-drop/og-image.png">
 <meta name="theme-color" content="#e63b2e">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Note Drop">
-<meta name="claude:search" content="A dance-pad style piano game for kids: colorful notes with little faces fall down eight lanes, and the player hits the matching piano key as each one lands. It can listen through the microphone to a real piano to check the right note was played, or the player can tap the on-screen keyboard. Includes easy children's songs, a practice mode that waits for each note, stars and combos.">
+<meta name="claude:search" content="A piano learning app for kids. Step-by-step lessons teach where each key is, note names, rhythm and reading sheet music on a real piano. Colorful notes with little faces fall down eight lanes, and the child plays the matching key as each one lands. It can listen through the microphone to a real piano to check the right note was played, or the player can tap the on-screen keyboard. Includes easy children's songs, a practice mode that waits for each note, stars and combos.">
 <link href="fonts/fonts.css" rel="stylesheet">
 <style>
 :root{--red:#e63b2e;--red2:#c42d21;--yel:#ffd23f;--stage:#17151c;--ink:#1d1a17}
@@ -231,7 +231,7 @@ body.lessons .fp{display:none!important}
     <div class="home" id="home" hidden>
       <div class="hwrap">
         <div class="htitle" aria-label="Note Drop"><span style="--d:0;color:#ff4d4d">N</span><span style="--d:1;color:#ff9f1c">o</span><span style="--d:2;color:#ffd23f">t</span><span style="--d:3;color:#3ddc84">e</span> <span style="--d:4;color:#2ec4f1">D</span><span style="--d:5;color:#4f6dff">r</span><span style="--d:6;color:#b15cff">o</span><span style="--d:7;color:#ff5fa2">p</span></div>
-        <p class="hsub">Play the notes on your piano as they fall!</p>
+        <p class="hsub">Learn real piano, one note at a time.</p>
         <div class="hbtns">
           <button class="hb hb1" id="hPlay"><i>&#9654;</i><span><b>Start playing</b><small id="hPlaySub">Jump right in with Twinkle Twinkle</small></span></button>
           <button class="hb hb2" id="hSongs"><i>&#9835;</i><span><b>Pick a song</b><small id="hSongsSub">Choose from 15 songs</small></span></button>
@@ -291,7 +291,7 @@ body.lessons .fp{display:none!important}
 </div>
 <script>
 (function(){'use strict';
-const VERSION='v2.20';
+const VERSION='v2.21';
 function track(path,title){try{const g=window.goatcounter;if(g&&g.count)g.count({path:path,title:title||path,event:true})}catch(e){}}
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 {let t0=performance.now(),sent=false;const B=[[1,'0-1'],[3,'1-3'],[10,'3-10'],[20,'10-20'],[1e9,'20-plus']];

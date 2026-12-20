@@ -12,12 +12,12 @@ and are copied into the app on every build, so the app always ships the current 
 
 ## Try it on a phone or tablet (no Android Studio needed)
 
-Every push builds a test APK on GitHub.
+Every push to main builds a test APK on GitHub. On the Android device, open:
 
-1. Open the repo on GitHub → **Actions** → **Android build** → the latest green run.
-2. Download **note-drop-debug-apk** (a zip) and unzip it to get `app-debug.apk`.
-3. Send it to the Android device (email, Google Drive, USB) and open it there.
-   Android will ask to allow installing apps from that source; allow it once.
+https://github.com/vbhartia/note-drop/releases/download/android-test/NoteDrop-test.apk
+
+Open the downloaded file and allow installing apps from your browser when Android asks.
+Test builds share one signing key, so a newer test APK installs over the old one and keeps progress.
 
 ## Build it yourself
 

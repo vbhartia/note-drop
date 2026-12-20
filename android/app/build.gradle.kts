@@ -25,6 +25,13 @@ android {
     }
 
     signingConfigs {
+        // Test builds share one key so a new test APK installs over the old one.
+        getByName("debug") {
+            storeFile = rootProject.file("sideload-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (keystoreProps.getProperty("storeFile") != null) {
             create("upload") {
                 storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))

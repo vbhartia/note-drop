@@ -10,3 +10,7 @@ captures/
 *.jks
 *.keystore
 keystore.properties
+
+# Shared key for test (sideload) builds only, so each new test APK installs over the last.
+# Not used for Google Play; the Play upload key stays private.
+!sideload-debug.keystore

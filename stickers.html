@@ -36,7 +36,7 @@ button{font:inherit;font-weight:700;font-size:18px;min-height:48px;padding:0 24p
   <p class="screen">Print this page, cut out the circles, and stick one near the front edge of each white key, matching the colors in Note Drop. Clear packing tape over the top keeps them on.</p>
   <p class="screen"><b>Where to put them:</b> find <b>Middle C</b>, usually the C closest to the piano's name in the middle. A <b>C</b> is always the white key just left of a <b>group of 2 black keys</b>. Start there with red and go right: C D E F G A B C. <b>F</b> is always just left of a <b>group of 3 black keys</b>.</p>
   <div class="how screen" id="how"></div>
-  <button class="screen" onclick="try{window.webkit.messageHandlers.nd.postMessage({cmd:'print'})}catch(e){window.print()}">Print stickers</button>
+  <button class="screen" onclick="try{window.webkit.messageHandlers.nd.postMessage({cmd:'print'})}catch(e){if(window.NDAndroid)NDAndroid.print();else window.print()}">Print stickers</button>
   <div id="sheet"></div>
 </main>
 <script>

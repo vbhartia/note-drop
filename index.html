@@ -127,6 +127,7 @@ body{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidd
 <nav class="drawer" id="drawer" aria-label="Menu">
   <div class="dh"><b>Menu</b><button class="ib" id="closeBtn" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <section class="players"><h3>Players</h3><div class="row" id="pRow"></div></section>
+  <button class="chip" id="menuSound" type="button">Test sound</button>
   <button class="chip" id="menuHelp" style="align-self:flex-start">How to play</button>
   <section><h3>Real piano</h3>
     <div class="row"><button class="mic" id="micBtn" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">Listen<span class="lg"> to piano</span></span></button>
@@ -382,7 +383,7 @@ body.lessons .fp{display:none!important}
 </div>
 <script>
 (function(){'use strict';
-const VERSION='v2.26';
+const VERSION='v2.27';
 function track(path,title){try{const g=window.goatcounter;if(g&&g.count)g.count({path:path,title:title||path,event:true})}catch(e){}}
 const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 {let t0=performance.now(),sent=false;const B=[[1,'0-1'],[3,'1-3'],[10,'3-10'],[20,'10-20'],[1e9,'20-plus']];
@@ -472,13 +473,22 @@ function audio(){
  try{
   if(!ac){
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
-   ac=new AC();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination)}
+   ac=new AC();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination);
+   const me=ac;ac.onstatechange=()=>{if(ac===me&&me.state!=='running'&&me.state!=='closed'&&document.visibilityState==='visible')kickAudio()}}
   if(ac.state!=='running'){const p=ac.resume&&ac.resume();if(p&&p.catch)p.catch(()=>{})}
   if(!unlocked){const s=ac.createBufferSource();s.buffer=ac.createBuffer(1,1,22050);s.connect(ac.destination);s.start(0);unlocked=true}
  }catch(e){}
  return ac}
 ['touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>audio(),true));
-function tone(f){lastTone=performance.now();const a=audio();if(!a||!master)return;try{const t=a.currentTime+.01,g=a.createGain(),lp=a.createBiquadFilter();
+/* iOS pauses (or silently breaks) the sound engine after calls, notifications, screen lock and mic changes.
+   Kids playing a real piano never tap the screen, so wake it up ourselves, and rebuild it if it won't wake. */
+let kickT=0;function freshAudio(){if(!NATIVE&&mic)return audio();try{ac&&ac.close()}catch(e){}ac=null;master=null;unlocked=false;return audio()}
+function kickAudio(force){if(force)return freshAudio();if(!ac)return;try{const p=ac.resume&&ac.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}
+ clearTimeout(kickT);kickT=setTimeout(()=>{if(ac&&ac.state!=='running'&&document.visibilityState==='visible')freshAudio()},500)}
+window.ndAudioKick=()=>kickAudio(true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')kickAudio()});
+window.addEventListener('pageshow',()=>kickAudio());
+function tone(f){lastTone=performance.now();const a=audio();if(!a||!master)return;if(a.state!=='running')kickAudio();try{const t=a.currentTime+.01,g=a.createGain(),lp=a.createBiquadFilter();
  lp.type='lowpass';lp.frequency.setValueAtTime(f*8,t);lp.frequency.exponentialRampToValueAtTime(f*2,t+.8);lp.connect(g);g.connect(master);
  [[1,'triangle',.9],[2,'sine',.35],[3,'sine',.12],[1.003,'sawtooth',.08]].forEach(([m,ty,v])=>{const o=a.createOscillator(),og=a.createGain();o.type=ty;o.frequency.value=f*m;og.gain.value=v;o.connect(og).connect(lp);o.start(t);o.stop(t+1.6)});
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.6,t+.008);g.gain.exponentialRampToValueAtTime(.25,t+.25);g.gain.exponentialRampToValueAtTime(.001,t+1.5)}catch(e){}}
@@ -947,7 +957,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!dlg.hidden){dlg
 let playT=0;
 function logPlay(){const m=Math.min(20,Math.max(0,(performance.now()-(playT||performance.now()))/60000));prog.wk=prog.wk&&typeof prog.wk==='object'?prog.wk:{};const d=day(0);prog.wk[d]=Math.round(((+prog.wk[d]||0)+m)*10)/10;const keep=new Set(Array.from({length:14},(_,i)=>day(i)));Object.keys(prog.wk).forEach(k=>{if(!keep.has(k))delete prog.wk[k]});prog.plays=prog.plays&&typeof prog.plays==='object'?prog.plays:{};const nm=mode==='learn'?'Learn the keys':SONGS[song].n;prog.plays[nm]=(+prog.plays[nm]||0)+1;save()}
 
-$('helpBtn').onclick=()=>tutShow(0);$('menuHelp').onclick=()=>tutShow(0);
+$('helpBtn').onclick=()=>tutShow(0);
+$('menuSound').onclick=()=>{const a=freshAudio();if(!a){toast('This browser has no sound engine.');return}
+ const go=()=>{[262,330,392,523].forEach((f,i)=>setTimeout(()=>tone(f),i*220));
+  setTimeout(()=>{let ty='';try{ty=navigator.audioSession?navigator.audioSession.type:''}catch(e){}
+   toast('Playing C, E, G, C. Heard nothing? On iPhone, flip the silent switch off and turn the volume up. (Sound engine: '+(ac?ac.state:'none')+(ac?', '+ac.sampleRate+' Hz':'')+(ty?', '+ty:'')+(NATIVE?', app':'')+(mic?', listening':'')+')')},900)};
+ if(a.state!=='running'&&a.resume){a.resume().then(go,go)}else go()};$('menuHelp').onclick=()=>tutShow(0);
 addEventListener('resize',()=>{if(!$('tut').hidden)tutShow(ti)});
 addEventListener('keydown',e=>{if(!$('tut').hidden&&e.key==='Escape')tutEnd(false)});
 {let seen=false;try{seen=localStorage.getItem('nd-tut')==='1'}catch(e){}if(!seen)setTimeout(()=>{if($('tut').hidden&&!run)tutShow(0)},700)}

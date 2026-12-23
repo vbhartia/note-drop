@@ -58,9 +58,41 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         pitch.onFrames = { [weak self] frames in self?.sendFrames(frames) }
         NotificationCenter.default.addObserver(self, selector: #selector(becameActive),
                                                name: UIApplication.didBecomeActiveNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(audioInterrupted(_:)),
+                                               name: AVAudioSession.interruptionNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(routeChanged(_:)),
+                                               name: AVAudioSession.routeChangeNotification, object: nil)
     }
 
-    @objc private func becameActive() { pitch.resumeIfNeeded() }
+    @objc private func becameActive() {
+        AudioSessionSetup.configure(recording: false)
+        pitch.resumeIfNeeded()
+        kickPageAudio()
+    }
+
+    /// A call, Siri or an alarm stops all audio; when it ends, turn the session back on and restart the page's sound.
+    @objc private func audioInterrupted(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+        AudioSessionSetup.configure(recording: false)
+        pitch.resumeIfNeeded()
+        kickPageAudio()
+    }
+
+    /// Headphones or Bluetooth connecting or disconnecting can leave the page's sound engine silent.
+    @objc private func routeChanged(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+              let reason = AVAudioSession.RouteChangeReason(rawValue: raw),
+              reason == .newDeviceAvailable || reason == .oldDeviceUnavailable else { return }
+        kickPageAudio()
+    }
+
+    /// Rebuild the page's Web Audio engine so sound plays again without a tap.
+    private func kickPageAudio() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            self?.runJS("window.ndAudioKick&&window.ndAudioKick()")
+        }
+    }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let cmd = body["cmd"] as? String else { return }
@@ -68,9 +100,11 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         case "micStart":
             pitch.start { [weak self] state in
                 self?.runJS("window.ndMicState&&window.ndMicState('\(state)')")
+                self?.kickPageAudio()
             }
         case "micStop":
             pitch.stop()
+            kickPageAudio()
         case "highPass":
             pitch.highPass = (body["on"] as? Bool) ?? false
         case "print":
@@ -114,13 +148,15 @@ final class Bridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
 
 enum AudioSessionSetup {
     /// Play-and-record from launch: sound plays even with the silent switch on,
-    /// and switching to listening never cuts the game's audio.
+    /// and starting to listen never changes the session, so the game's audio keeps playing
+    /// at full volume. (The old .measurement mode made playback much quieter while listening.)
     static func configure(recording: Bool) {
         let session = AVAudioSession.sharedInstance()
+        let options: AVAudioSession.CategoryOptions = [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers]
         do {
-            try session.setCategory(.playAndRecord,
-                                    mode: recording ? .measurement : .default,
-                                    options: [.defaultToSpeaker, .allowBluetoothA2DP, .mixWithOthers])
+            if session.category != .playAndRecord || session.mode != .default || session.categoryOptions != options {
+                try session.setCategory(.playAndRecord, mode: .default, options: options)
+            }
             try session.setActive(true)
         } catch {
             print("Audio session error: \(error)")
